@@ -9,7 +9,7 @@
 |---|---|---|
 | `backend/` | Spring Boot 3.3 · Java 17 · JPA · Spring Security · PostgreSQL(Supabase) | REST API |
 | `frontend-admin/` | React 18 · Vite 5 · TypeScript | `/qr` 현장 QR 화면(공개), `/checkin` 모바일 웹 체크인, `/admin/**` 관리자 콘솔(로그인) |
-| `scripts/` | PowerShell / Bash / Node | 검증 하네스 (`check.ps1`, `check.sh`, `hooks/`) |
+| `scripts/` | PowerShell / Bash / Node | 검증 하네스 (`check.ps1`, `check.sh`) + 휴가 규칙 기준 (`leave-rules.json`, `check-leave-rules.mjs`) |
 
 배포: Cloud Build → Cloud Run (`backend/cloudbuild.yaml`, `frontend-admin/cloudbuild.yaml`, region asia-northeast3, GCP 프로젝트 `j2s-p1-attendance`). 프론트 컨테이너는 nginx 로 정적 파일을 서빙하면서 `/api/admin/**` 를 `BACKEND_ORIGIN`(Dockerfile 기본값 = 백엔드 URL)으로 프록시한다. `main` 푸시 시 자동 배포되므로 **main에 올리기 전에 반드시 검증 스크립트를 통과**시킨다.
 
@@ -32,7 +32,8 @@
 ```powershell
 # 전체 검증 (백엔드 테스트 + 프론트 타입체크/빌드). 커밋 전 필수
 .\scripts\check.ps1            # bash: ./scripts/check.sh
-.\scripts\check.ps1 -Backend   # 일부만: -Backend / -Frontend
+.\scripts\check.ps1 -Backend   # 일부만: -Rules / -Backend / -Frontend
+.\scripts\check.ps1 -Rules     # 휴가 규칙 기준만 (초 단위, Maven 미실행)
 
 # 백엔드
 cd backend; .\mvnw -B -q test                     # 단위/슬라이스 테스트 (DB 불필요, H2 test 프로파일)
@@ -55,7 +56,7 @@ cd frontend-admin; npm run dev                    # http://localhost:5173
 4. **최초 등록 = 작업자 자가 생성** — `POST /api/devices/register` 는 사번(`^S\d{5}$`)이 없으면 이름과 함께 `Worker` 를 생성한다. 같은 사번에 PENDING/APPROVED 기기가 있으면 409.
 5. **출퇴근은 각각 하루 1회** — `hasCheckedInToday`/`hasCheckedOutToday` 로 중복 출근·퇴근 모두 409. 모바일 체크인 화면은 당일 처리 완료된 항목의 버튼을 숨긴다.
 6. **관리자 인증** — 서버 세션. `POST /api/admin/login` 이 `SecurityConfig` 의 인메모리 `admin` 계정(운영 전 DB 기반으로 교체 예정 TODO)을 검증하고 세션(쿠키 `__session` — Firebase Hosting 이 이 이름만 전달하므로 변경 금지, HttpOnly·SameSite=Strict, 운영은 Secure)에 인증 정보를 저장한다. 세션은 Spring Session JDBC 로 DB(`spring_session`, `spring_session_attributes` — 기동 시 `session/schema-postgresql.sql` 로 자동 생성, RLS 켜짐)에 두어 Cloud Run 인스턴스가 여러 개(maxScale 12)여도 유지된다. 유휴 만료는 `server.servlet.session.timeout`(기본 10분, `ADMIN_SESSION_TIMEOUT`) — 관리자 API 요청이 있어야만 연장되며, 프론트 헤더의 카운트다운이 0이 되거나 401 을 받으면 로그인 화면으로 보낸다. HTTP Basic 은 제거됨(되살리면 401 에 `WWW-Authenticate` 가 붙어 브라우저 기본 로그인 창이 뜬다). 쿠키가 서드파티로 차단되지 않도록 **관리자 API 는 프론트와 같은 출처 `/api/admin` 으로 호출**하고 프론트 nginx(`frontend-admin/nginx.conf.template`, 로컬은 `vite.config.ts` proxy)가 백엔드로 넘긴다 — 공개 API(QR·체크인)는 IP 화이트리스트가 클라이언트 IP 에 의존하므로 프록시하지 말고 백엔드로 직접 호출한다. `/api/admin/**` 만 `ROLE_ADMIN`, 나머지 `/api/**` 는 permitAll 이고 기기ID/IP로 방어.
-8. **프리랜서 휴가** — 출퇴근(`Worker`)과 별개 도메인이다. `Freelancer`(이름·입사일·퇴사일)를 관리자가 직접 등록하고 결근도 수동 입력한다. 휴가는 **1일 단위만**(반차 없음) 쓰고 금액·정산은 다루지 않는다. `LeaveGrant` 1건 = 1일이고 잔여일수는 `AVAILABLE` 건수 — 사용하면 `USED`, 기한·퇴사로 날아가면 `EXPIRED` 로 바뀌어 이력이 남는다(집계 컬럼을 따로 두지 말 것). 월차는 전월 재직분에 대해 다음 달 1일 1일(월 중간 입사자는 입사월 제외, 12월분은 익년 1/1) — **만근(결근) 조건은 두지 않는다**(2026-12-29 결정). 결근은 `absences` 에 기록으로만 남고 부여에 영향을 주지 않으므로, 만근 판정을 되살리기 전까지 `LeaveGrantService` 가 결근을 조회하게 만들지 말 것. 여름휴가는 1/1·4/1·7/1·10/1 재직자에게 1일씩, 둘 다 부여 연도 12/31 만료다. 경조휴가는 부여 없이 사유별 영업일 5/3/1일을 쓰고 **월차·여름휴가를 깎지 않는다**. `LeaveGrantService.run(asOf)` 가 부여 후 소멸을 처리하며 `(freelancer, type, granted_on)` 유니크 제약으로 **멱등**하다 — 스케줄러가 없으니 이 멱등성을 깨지 말 것. 영업일 판정은 `BusinessDayCalendar` 가 `WorkHourPolicy.isWorkday` 를 재사용한다(주말 + 등록된 휴일). 1일이 휴일이라 그달 첫 영업일에 입사한 사람은 1일 입사자로 본다. 시행일은 `app.freelance-leave.effective-from`(기본 **2027-01-01**, `FREELANCE_LEAVE_EFFECTIVE_FROM` 로 덮어쓰고 비우면 입사일부터) — 이 날짜보다 앞선 부여일은 건너뛰므로 기존 인원도 잔여 0 에서 시작한다.
+8. **프리랜서 휴가** — 출퇴근(`Worker`)과 별개 도메인이다. `Freelancer`(이름·입사일·퇴사일)를 관리자가 직접 등록하고 결근도 수동 입력한다. 휴가는 **1일 단위만**(반차 없음) 쓰고 금액·정산은 다루지 않는다. `LeaveGrant` 1건 = 1일이고 잔여일수는 `AVAILABLE` 건수 — 사용하면 `USED`, 기한·퇴사로 날아가면 `EXPIRED` 로 바뀌어 이력이 남는다(집계 컬럼을 따로 두지 말 것). 월차는 전월 재직분에 대해 다음 달 1일 1일(월 중간 입사자는 입사월 제외, 12월분은 익년 1/1) — **만근(결근) 조건은 두지 않는다**(2026-12-29 결정). 결근은 `absences` 에 기록으로만 남고 부여에 영향을 주지 않으므로, 만근 판정을 되살리기 전까지 `LeaveGrantService` 가 결근을 조회하게 만들지 말 것. 여름휴가는 1/1·4/1·7/1·10/1 재직자에게 1일씩, 둘 다 부여 연도 12/31 만료다. 경조휴가는 부여 없이 사유별 영업일 5/3/1일을 쓰고 **월차·여름휴가를 깎지 않는다**. `LeaveGrantService.run(asOf)` 가 부여 후 소멸을 처리하며 `(freelancer, type, granted_on)` 유니크 제약으로 **멱등**하다 — 스케줄러가 없으니 이 멱등성을 깨지 말 것. 영업일 판정은 `BusinessDayCalendar` 가 `WorkHourPolicy.isWorkday` 를 재사용한다(주말 + 등록된 휴일). 1일이 휴일이라 그달 첫 영업일에 입사한 사람은 1일 입사자로 본다. **휴가 규칙의 단일 출처는 `scripts/leave-rules.json`** 이다 — 규칙 문장·경조 일수·사용기한·부여일 사례가 전부 거기 있고, `FreelanceLeaveRulesSpecTest` 가 그 파일을 읽어 실제 동작과 대조하므로 코드만 고쳐 규칙을 바꾸면 테스트가 깨진다. 규칙을 바꿀 때는 **기준 파일을 먼저 고치고** 코드를 맞춘다(그 diff 가 규칙 변경의 기록이다). 하네스의 `휴가 규칙 기준` 단계(`scripts/check-leave-rules.mjs`)가 기준 파일의 형식, 시행일과 `application.yml` 의 일치, 대조 테스트의 존재까지 확인한다. 시행일은 `app.freelance-leave.effective-from`(기본 **2027-01-01**, `FREELANCE_LEAVE_EFFECTIVE_FROM` 로 덮어쓰고 비우면 입사일부터) — 이 날짜보다 앞선 부여일은 건너뛰므로 기존 인원도 잔여 0 에서 시작한다.
 
 7. **시간대** — 서버는 `Asia/Seoul` 고정(Dockerfile `-Duser.timezone`). 날짜 경계 계산(`LocalDate.now()`)은 이 전제를 따른다.
 

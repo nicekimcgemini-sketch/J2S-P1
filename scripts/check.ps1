@@ -4,11 +4,14 @@
     J2S-P1 검증 하네스. 커밋/배포 전에 실행해서 두 모듈이 모두 정상인지 확인한다.
 
 .DESCRIPTION
+    - rules          : 휴가 규칙 기준 파일(scripts/leave-rules.json) 점검 — 설정·테스트와 어긋나지 않는지 확인
     - backend        : Maven Wrapper 로 단위/슬라이스 테스트 실행 (H2, Supabase 접속 불필요)
     - frontend-admin : tsc --noEmit 타입체크 + vite 프로덕션 빌드
 
     각 모듈 폴더에 node_modules 가 없으면 자동으로 npm install 을 먼저 실행한다.
 
+.PARAMETER Rules
+    휴가 규칙 기준만 점검한다.
 .PARAMETER Backend
     백엔드만 검증한다.
 .PARAMETER Frontend
@@ -25,6 +28,7 @@
 #>
 [CmdletBinding()]
 param(
+    [switch]$Rules,
     [switch]$Backend,
     [switch]$Frontend,
     [switch]$SkipBuild
@@ -34,7 +38,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
 # 아무 스위치도 안 주면 전체 실행
-$runAll = -not ($Backend -or $Frontend)
+$runAll = -not ($Rules -or $Backend -or $Frontend)
 
 $results = New-Object System.Collections.Generic.List[object]
 
@@ -71,6 +75,16 @@ function Ensure-NodeModules {
     param([string]$Dir, [string]$Label)
     if (-not (Test-Path (Join-Path $Dir 'node_modules'))) {
         Invoke-Step -Name "$Label : npm install" -WorkingDir $Dir -Action { npm install }
+    }
+}
+
+# ------------------------------------------------------------ 휴가 규칙
+# 규칙이 코드에서만 굴러다니면 조용히 바뀌므로, 기준은 scripts/leave-rules.json 하나에만 두고
+# 실제 동작과의 대조는 backend 의 FreelanceLeaveRulesSpecTest 가 한다 (아래 mvn test 에 포함).
+if ($runAll -or $Rules) {
+    Invoke-Step -Name '휴가 규칙 기준 (scripts/leave-rules.json)' -WorkingDir $repoRoot -Action {
+        $global:LASTEXITCODE = 0
+        node (Join-Path $PSScriptRoot 'check-leave-rules.mjs')
     }
 }
 
