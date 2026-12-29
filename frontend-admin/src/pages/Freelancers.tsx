@@ -153,6 +153,7 @@ export default function Freelancers() {
         <p className="mt-2.5 text-xs text-slate-500">
           기준일까지의 월차(전월 만근분)와 여름휴가(1/1·4/1·7/1·10/1 재직분)를 부여하고, 사용기한이 지났거나
           퇴사일이 지난 미사용분을 소멸 처리합니다. 같은 날짜로 여러 번 실행해도 중복 부여되지 않습니다.
+          <strong className="font-semibold text-slate-700">시행일은 2027-01-01</strong> 이라 그 이전 날짜로는 부여되지 않습니다.
         </p>
       </Panel>
 

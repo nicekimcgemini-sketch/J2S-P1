@@ -47,6 +47,9 @@ app:
     overtime-after: "${WORK_OVERTIME_AFTER:19:00}"  # 이 시각 이후 퇴근 = 야근
     break-start: "${WORK_BREAK_START:12:00}"    # 휴게 구간 — 근무시간 계산 시 출퇴근 구간과 겹치는 만큼 차감
     break-end: "${WORK_BREAK_END:13:00}"
+  # 프리랜서 휴가 시행일 — 이 날짜보다 앞선 부여일은 건너뛴다 (LeaveGrantService). 비우면 입사일부터 계산
+  freelance-leave:
+    effective-from: "${FREELANCE_LEAVE_EFFECTIVE_FROM:2027-01-01}"
   jwt:
     secret: ${JWT_SECRET:j2s-attendance-secret-key-must-be-at-least-256-bits-long-for-security}
   cors:
