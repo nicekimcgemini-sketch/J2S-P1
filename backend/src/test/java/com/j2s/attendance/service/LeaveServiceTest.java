@@ -5,14 +5,14 @@ import com.j2s.attendance.dto.LeaveBalanceDto;
 import com.j2s.attendance.dto.LeaveUsageRequestDto;
 import com.j2s.attendance.entity.CondolenceEvent;
 import com.j2s.attendance.entity.CondolenceReason;
-import com.j2s.attendance.entity.Freelancer;
+import com.j2s.attendance.entity.Worker;
 import com.j2s.attendance.entity.GrantStatus;
 import com.j2s.attendance.entity.LeaveGrant;
 import com.j2s.attendance.entity.LeaveType;
 import com.j2s.attendance.entity.LeaveUsage;
 import com.j2s.attendance.repository.AbsenceRepository;
 import com.j2s.attendance.repository.CondolenceEventRepository;
-import com.j2s.attendance.repository.FreelancerRepository;
+import com.j2s.attendance.repository.WorkerRepository;
 import com.j2s.attendance.repository.HolidayRepository;
 import com.j2s.attendance.repository.LeaveGrantRepository;
 import com.j2s.attendance.repository.LeaveUsageRepository;
@@ -39,46 +39,46 @@ import static org.mockito.Mockito.when;
  * 휴가 사용·취소 규칙. 2027-06-15 화요일, 2027-06-19 토요일, 2027-06-21 월요일.
  */
 @ExtendWith(MockitoExtension.class)
-class FreelanceLeaveServiceTest {
+class LeaveServiceTest {
 
     private static final LocalDate TUESDAY = LocalDate.parse("2027-06-15");
 
-    @Mock private FreelancerRepository freelancerRepository;
+    @Mock private WorkerRepository workerRepository;
     @Mock private LeaveGrantRepository grantRepository;
     @Mock private LeaveUsageRepository usageRepository;
     @Mock private AbsenceRepository absenceRepository;
     @Mock private CondolenceEventRepository condolenceEventRepository;
     @Mock private HolidayRepository holidayRepository;
 
-    private FreelanceLeaveService service;
-    private Freelancer freelancer;
+    private LeaveService service;
+    private Worker worker;
 
     @BeforeEach
     void setUp() {
         BusinessDayCalendar calendar = new BusinessDayCalendar(
                 holidayRepository, new WorkHourPolicy("09:00", "18:00", "19:00", "12:00", "13:00"));
-        service = new FreelanceLeaveService(freelancerRepository, grantRepository, usageRepository,
+        service = new LeaveService(workerRepository, grantRepository, usageRepository,
                 absenceRepository, condolenceEventRepository, calendar);
 
-        freelancer = Freelancer.builder().id(1L).name("홍길동").joinedOn(LocalDate.parse("2027-03-10")).build();
-        lenient().when(freelancerRepository.findById(1L)).thenReturn(Optional.of(freelancer));
+        worker = Worker.builder().id(1L).name("홍길동").employeeNo("S06098").joinedOn(LocalDate.parse("2027-03-10")).build();
+        lenient().when(workerRepository.findById(1L)).thenReturn(Optional.of(worker));
         lenient().when(holidayRepository.findByDateBetweenOrderByDateAsc(any(), any())).thenReturn(List.of());
-        lenient().when(usageRepository.existsByFreelancerIdAndUsedOn(any(), any())).thenReturn(false);
-        lenient().when(absenceRepository.existsByFreelancerIdAndAbsentOn(any(), any())).thenReturn(false);
+        lenient().when(usageRepository.existsByWorkerIdAndUsedOn(any(), any())).thenReturn(false);
+        lenient().when(absenceRepository.existsByWorkerIdAndAbsentOn(any(), any())).thenReturn(false);
         lenient().when(usageRepository.save(any())).thenAnswer(call -> call.getArgument(0));
         lenient().when(grantRepository.save(any())).thenAnswer(call -> call.getArgument(0));
         lenient().when(condolenceEventRepository.save(any())).thenAnswer(call -> call.getArgument(0));
     }
 
     private LeaveGrant grant(LeaveType type, String grantedOn, GrantStatus status) {
-        return LeaveGrant.builder().id(10L).freelancer(freelancer).type(type)
+        return LeaveGrant.builder().id(10L).worker(worker).type(type)
                 .grantedOn(LocalDate.parse(grantedOn))
-                .expiresOn(FreelanceLeavePolicy.expiresOn(LocalDate.parse(grantedOn)))
+                .expiresOn(LeavePolicy.expiresOn(LocalDate.parse(grantedOn)))
                 .status(status).build();
     }
 
     private void available(LeaveType type, LeaveGrant... grants) {
-        when(grantRepository.findByFreelancerIdAndTypeAndStatusOrderByGrantedOnAscIdAsc(1L, type, GrantStatus.AVAILABLE))
+        when(grantRepository.findByWorkerIdAndTypeAndStatusOrderByGrantedOnAscIdAsc(1L, type, GrantStatus.AVAILABLE))
                 .thenReturn(List.of(grants));
     }
 
@@ -153,7 +153,7 @@ class FreelanceLeaveServiceTest {
 
     @Test
     void 같은_날짜에_휴가를_두_번_쓸_수_없다() {
-        when(usageRepository.existsByFreelancerIdAndUsedOn(1L, TUESDAY)).thenReturn(true);
+        when(usageRepository.existsByWorkerIdAndUsedOn(1L, TUESDAY)).thenReturn(true);
         LeaveUsageRequestDto request = new LeaveUsageRequestDto(LeaveType.MONTHLY, TUESDAY, null);
 
         assertThatThrownBy(() -> service.use(1L, request))
@@ -163,7 +163,7 @@ class FreelanceLeaveServiceTest {
 
     @Test
     void 결근으로_등록된_날짜에는_휴가를_쓸_수_없다() {
-        when(absenceRepository.existsByFreelancerIdAndAbsentOn(1L, TUESDAY)).thenReturn(true);
+        when(absenceRepository.existsByWorkerIdAndAbsentOn(1L, TUESDAY)).thenReturn(true);
         LeaveUsageRequestDto request = new LeaveUsageRequestDto(LeaveType.MONTHLY, TUESDAY, null);
 
         assertThatThrownBy(() -> service.use(1L, request))
@@ -173,7 +173,7 @@ class FreelanceLeaveServiceTest {
 
     @Test
     void 퇴사일_이후에는_휴가를_쓸_수_없다() {
-        freelancer.setResignedOn(LocalDate.parse("2027-06-14"));
+        worker.setResignedOn(LocalDate.parse("2027-06-14"));
         LeaveUsageRequestDto request = new LeaveUsageRequestDto(LeaveType.MONTHLY, TUESDAY, null);
 
         assertThatThrownBy(() -> service.use(1L, request))
@@ -195,9 +195,9 @@ class FreelanceLeaveServiceTest {
     @Test
     void 사용을_취소하면_부여건이_미사용으로_돌아온다() {
         LeaveGrant used = grant(LeaveType.MONTHLY, "2027-05-01", GrantStatus.USED);
-        LeaveUsage usage = LeaveUsage.builder().id(5L).freelancer(freelancer).type(LeaveType.MONTHLY)
+        LeaveUsage usage = LeaveUsage.builder().id(5L).worker(worker).type(LeaveType.MONTHLY)
                 .usedOn(TUESDAY).grant(used).build();
-        when(usageRepository.findByFreelancerIdAndUsedOn(1L, TUESDAY)).thenReturn(Optional.of(usage));
+        when(usageRepository.findByWorkerIdAndUsedOn(1L, TUESDAY)).thenReturn(Optional.of(usage));
 
         service.cancel(1L, TUESDAY);
 
@@ -207,7 +207,7 @@ class FreelanceLeaveServiceTest {
 
     @Test
     void 등록되지_않은_날짜의_취소는_404() {
-        when(usageRepository.findByFreelancerIdAndUsedOn(1L, TUESDAY)).thenReturn(Optional.empty());
+        when(usageRepository.findByWorkerIdAndUsedOn(1L, TUESDAY)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.cancel(1L, TUESDAY))
                 .isInstanceOf(ResponseStatusException.class)
@@ -216,11 +216,11 @@ class FreelanceLeaveServiceTest {
 
     @Test
     void 경조휴가를_모두_취소하면_경조사도_지운다() {
-        CondolenceEvent event = CondolenceEvent.builder().id(7L).freelancer(freelancer)
+        CondolenceEvent event = CondolenceEvent.builder().id(7L).worker(worker)
                 .reason(CondolenceReason.PARENT_DEATH).occurredOn(TUESDAY).build();
-        LeaveUsage usage = LeaveUsage.builder().id(5L).freelancer(freelancer).type(LeaveType.CONDOLENCE)
+        LeaveUsage usage = LeaveUsage.builder().id(5L).worker(worker).type(LeaveType.CONDOLENCE)
                 .usedOn(TUESDAY).condolenceEvent(event).build();
-        when(usageRepository.findByFreelancerIdAndUsedOn(1L, TUESDAY)).thenReturn(Optional.of(usage));
+        when(usageRepository.findByWorkerIdAndUsedOn(1L, TUESDAY)).thenReturn(Optional.of(usage));
         when(usageRepository.countByCondolenceEventId(7L)).thenReturn(0);
 
         service.cancel(1L, TUESDAY);
@@ -260,7 +260,7 @@ class FreelanceLeaveServiceTest {
 
     @Test
     void 경조사에_인정_일수를_넘겨_하루를_더_붙일_수_없다() {
-        CondolenceEvent event = CondolenceEvent.builder().id(7L).freelancer(freelancer)
+        CondolenceEvent event = CondolenceEvent.builder().id(7L).worker(worker)
                 .reason(CondolenceReason.SIBLING_DEATH).occurredOn(TUESDAY).build();
         when(condolenceEventRepository.findById(7L)).thenReturn(Optional.of(event));
         when(usageRepository.countByCondolenceEventId(7L)).thenReturn(1);
@@ -272,7 +272,7 @@ class FreelanceLeaveServiceTest {
 
     @Test
     void 경조사에_남은_일수가_있으면_하루를_더_붙인다() {
-        CondolenceEvent event = CondolenceEvent.builder().id(7L).freelancer(freelancer)
+        CondolenceEvent event = CondolenceEvent.builder().id(7L).worker(worker)
                 .reason(CondolenceReason.PARENT_DEATH).occurredOn(TUESDAY).build();
         when(condolenceEventRepository.findById(7L)).thenReturn(Optional.of(event));
         when(usageRepository.countByCondolenceEventId(7L)).thenReturn(2);
@@ -291,9 +291,9 @@ class FreelanceLeaveServiceTest {
         LeaveGrant availableMonthly = grant(LeaveType.MONTHLY, "2027-06-01", GrantStatus.AVAILABLE);
         LeaveGrant expiredSummer = grant(LeaveType.SUMMER, "2027-04-01", GrantStatus.EXPIRED);
         LeaveGrant lastYear = grant(LeaveType.MONTHLY, "2026-05-01", GrantStatus.AVAILABLE);
-        when(grantRepository.findByFreelancerIdOrderByGrantedOnAscIdAsc(1L))
+        when(grantRepository.findByWorkerIdOrderByGrantedOnAscIdAsc(1L))
                 .thenReturn(List.of(lastYear, usedMonthly, availableMonthly, expiredSummer));
-        when(usageRepository.findByFreelancerIdAndUsedOnBetween(1L, LocalDate.parse("2027-01-01"), LocalDate.parse("2027-12-31")))
+        when(usageRepository.findByWorkerIdAndUsedOnBetween(1L, LocalDate.parse("2027-01-01"), LocalDate.parse("2027-12-31")))
                 .thenReturn(List.of(LeaveUsage.builder().type(LeaveType.CONDOLENCE).usedOn(TUESDAY).build()));
 
         LeaveBalanceDto balance = service.balanceOf(1L, 2027);

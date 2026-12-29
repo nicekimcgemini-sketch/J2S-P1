@@ -12,8 +12,8 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "absences",
-       uniqueConstraints = @UniqueConstraint(name = "uk_absence_freelancer_date",
-                                             columnNames = {"freelancer_id", "absent_on"}))
+       uniqueConstraints = @UniqueConstraint(name = "uk_absence_worker_date",
+                                             columnNames = {"worker_id", "absent_on"}))
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Absence {
 
@@ -23,8 +23,8 @@ public class Absence {
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "freelancer_id", nullable = false)
-    private Freelancer freelancer;
+    @JoinColumn(name = "worker_id", nullable = false)
+    private Worker worker;
 
     @Column(name = "absent_on", nullable = false)
     private LocalDate absentOn;

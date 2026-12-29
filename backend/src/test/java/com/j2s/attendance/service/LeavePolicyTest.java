@@ -1,6 +1,6 @@
 package com.j2s.attendance.service;
 
-import com.j2s.attendance.entity.Freelancer;
+import com.j2s.attendance.entity.Worker;
 import com.j2s.attendance.repository.HolidayRepository;
 import org.junit.jupiter.api.Test;
 
@@ -18,27 +18,27 @@ import static org.mockito.Mockito.mock;
  *
  * <p>2027-01-01 금, 01-02 토, 01-03 일, 01-04 월 / 2027-03-10 수 / 2027-04-01 목.
  */
-class FreelanceLeavePolicyTest {
+class LeavePolicyTest {
 
     private static final Set<LocalDate> NO_HOLIDAYS = Set.of();
 
     private final BusinessDayCalendar calendar = new BusinessDayCalendar(
             mock(HolidayRepository.class), new WorkHourPolicy("09:00", "18:00", "19:00", "12:00", "13:00"));
-    private final FreelanceLeavePolicy policy = new FreelanceLeavePolicy(calendar);
+    private final LeavePolicy policy = new LeavePolicy(calendar);
 
-    private static Freelancer joined(String joinedOn) {
-        return Freelancer.builder().id(1L).name("홍길동").joinedOn(LocalDate.parse(joinedOn)).build();
+    private static Worker joined(String joinedOn) {
+        return Worker.builder().id(1L).name("홍길동").employeeNo("S06098").joinedOn(LocalDate.parse(joinedOn)).build();
     }
 
-    private static Freelancer joinedAndResigned(String joinedOn, String resignedOn) {
-        Freelancer freelancer = joined(joinedOn);
-        freelancer.setResignedOn(LocalDate.parse(resignedOn));
-        return freelancer;
+    private static Worker joinedAndResigned(String joinedOn, String resignedOn) {
+        Worker worker = joined(joinedOn);
+        worker.setResignedOn(LocalDate.parse(resignedOn));
+        return worker;
     }
 
-    private List<LocalDate> monthlyGrantDates(Freelancer freelancer, String asOf) {
-        return policy.monthlyGrantCandidates(freelancer, LocalDate.parse(asOf), NO_HOLIDAYS).stream()
-                .map(FreelanceLeavePolicy.MonthlyGrant::grantedOn)
+    private List<LocalDate> monthlyGrantDates(Worker worker, String asOf) {
+        return policy.monthlyGrantCandidates(worker, LocalDate.parse(asOf), NO_HOLIDAYS).stream()
+                .map(LeavePolicy.MonthlyGrant::grantedOn)
                 .toList();
     }
 
@@ -61,7 +61,7 @@ class FreelanceLeavePolicyTest {
     @Test
     void 월중간_입사자의_첫_월차_대상월은_입사_다음달이다() {
         assertThat(policy.monthlyGrantCandidates(joined("2027-03-10"), LocalDate.parse("2027-05-01"), NO_HOLIDAYS))
-                .containsExactly(new FreelanceLeavePolicy.MonthlyGrant(YearMonth.of(2027, 4), LocalDate.parse("2027-05-01")));
+                .containsExactly(new LeavePolicy.MonthlyGrant(YearMonth.of(2027, 4), LocalDate.parse("2027-05-01")));
     }
 
     // --- 테스트 케이스 2: 2027-04-01 입사 ---
@@ -91,12 +91,12 @@ class FreelanceLeavePolicyTest {
     @Test
     void _1일_입사자로_보면_그_분기_첫날_여름휴가를_받고_입사월도_월차_대상이_된다() {
         Set<LocalDate> holidays = Set.of(LocalDate.parse("2027-01-01"));
-        Freelancer freelancer = joined("2027-01-04");
+        Worker worker = joined("2027-01-04");
 
-        assertThat(policy.summerGrantDates(freelancer, LocalDate.parse("2027-01-04"), holidays))
+        assertThat(policy.summerGrantDates(worker, LocalDate.parse("2027-01-04"), holidays))
                 .containsExactly(LocalDate.parse("2027-01-01"));
-        assertThat(policy.monthlyGrantCandidates(freelancer, LocalDate.parse("2027-02-01"), holidays))
-                .containsExactly(new FreelanceLeavePolicy.MonthlyGrant(YearMonth.of(2027, 1), LocalDate.parse("2027-02-01")));
+        assertThat(policy.monthlyGrantCandidates(worker, LocalDate.parse("2027-02-01"), holidays))
+                .containsExactly(new LeavePolicy.MonthlyGrant(YearMonth.of(2027, 1), LocalDate.parse("2027-02-01")));
     }
 
     @Test
@@ -109,12 +109,12 @@ class FreelanceLeavePolicyTest {
 
     @Test
     void 퇴사일이_지난_부여일은_후보에서_빠진다() {
-        Freelancer freelancer = joinedAndResigned("2027-03-10", "2027-08-31");
+        Worker worker = joinedAndResigned("2027-03-10", "2027-08-31");
 
-        assertThat(monthlyGrantDates(freelancer, "2027-12-01"))
+        assertThat(monthlyGrantDates(worker, "2027-12-01"))
                 .containsExactly(LocalDate.parse("2027-05-01"), LocalDate.parse("2027-06-01"),
                         LocalDate.parse("2027-07-01"), LocalDate.parse("2027-08-01"));
-        assertThat(policy.summerGrantDates(freelancer, LocalDate.parse("2027-12-31"), NO_HOLIDAYS))
+        assertThat(policy.summerGrantDates(worker, LocalDate.parse("2027-12-31"), NO_HOLIDAYS))
                 .containsExactly(LocalDate.parse("2027-04-01"), LocalDate.parse("2027-07-01"));
     }
 
@@ -122,9 +122,9 @@ class FreelanceLeavePolicyTest {
 
     @Test
     void 사용기한은_부여된_연도의_12월31일이다() {
-        assertThat(FreelanceLeavePolicy.expiresOn(LocalDate.parse("2027-05-01")))
+        assertThat(LeavePolicy.expiresOn(LocalDate.parse("2027-05-01")))
                 .isEqualTo(LocalDate.parse("2027-12-31"));
-        assertThat(FreelanceLeavePolicy.expiresOn(LocalDate.parse("2028-01-01")))
+        assertThat(LeavePolicy.expiresOn(LocalDate.parse("2028-01-01")))
                 .isEqualTo(LocalDate.parse("2028-12-31"));
     }
 }

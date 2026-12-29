@@ -3,7 +3,7 @@ package com.j2s.attendance.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.j2s.attendance.entity.CondolenceReason;
-import com.j2s.attendance.entity.Freelancer;
+import com.j2s.attendance.entity.Worker;
 import com.j2s.attendance.entity.LeaveType;
 import com.j2s.attendance.repository.HolidayRepository;
 import org.junit.jupiter.api.BeforeAll;
@@ -35,7 +35,7 @@ import static org.mockito.Mockito.mock;
  * <p>날짜 규칙만 다루므로 DB 는 타지 않는다. 시행일이 설정값과 맞는지는
  * {@code scripts/check.ps1} 의 "휴가 규칙 기준" 단계가 본다.
  */
-class FreelanceLeaveRulesSpecTest {
+class LeaveRulesSpecTest {
 
     /** 테스트는 backend/ 를 작업 디렉터리로 실행된다 */
     private static final Path SPEC_PATH = Path.of("..", "scripts", "leave-rules.json");
@@ -44,7 +44,7 @@ class FreelanceLeaveRulesSpecTest {
 
     private final BusinessDayCalendar calendar = new BusinessDayCalendar(
             mock(HolidayRepository.class), new WorkHourPolicy("09:00", "18:00", "19:00", "12:00", "13:00"));
-    private final FreelanceLeavePolicy policy = new FreelanceLeavePolicy(calendar);
+    private final LeavePolicy policy = new LeavePolicy(calendar);
 
     @BeforeAll
     static void loadSpec() throws IOException {
@@ -72,17 +72,24 @@ class FreelanceLeaveRulesSpecTest {
     }
 
     @Test
-    void 경조휴가_인정_일수는_기준_파일과_같다() {
-        JsonNode expected = spec.get("condolenceDays");
+    void 경조휴가_사유와_인정_일수는_기준_파일과_같다() {
+        JsonNode expected = spec.get("condolenceReasons");
 
-        assertThat(expected.size()).isEqualTo(CondolenceReason.values().length);
-        for (CondolenceReason reason : CondolenceReason.values()) {
-            assertThat(expected.hasNonNull(reason.name()))
-                    .as("기준 파일에 %s 의 일수가 있어야 한다", reason.name())
-                    .isTrue();
+        assertThat(expected.size())
+                .as("기준 파일의 경조 사유 수가 enum 과 같아야 한다")
+                .isEqualTo(CondolenceReason.values().length);
+
+        for (int index = 0; index < expected.size(); index++) {
+            JsonNode entry = expected.get(index);
+            CondolenceReason reason = CondolenceReason.valueOf(entry.get("code").asText());
+
             assertThat(reason.getDays())
-                    .as("%s (%s) 의 인정 일수", reason.name(), reason.getLabel())
-                    .isEqualTo(expected.get(reason.name()).asInt());
+                    .as("%s 의 인정 일수", reason.name())
+                    .isEqualTo(entry.get("days").asInt());
+            // 화면도 이 라벨을 기준 파일에서 읽으므로 enum 과 어긋나면 안 된다
+            assertThat(reason.getLabel())
+                    .as("%s 의 라벨", reason.name())
+                    .isEqualTo(entry.get("label").asText());
         }
     }
 
@@ -91,7 +98,7 @@ class FreelanceLeaveRulesSpecTest {
         for (JsonNode sample : spec.get("expirySamples")) {
             LocalDate grantedOn = LocalDate.parse(sample.get("grantedOn").asText());
 
-            assertThat(FreelanceLeavePolicy.expiresOn(grantedOn))
+            assertThat(LeavePolicy.expiresOn(grantedOn))
                     .as("%s 부여분의 사용기한", grantedOn)
                     .isEqualTo(LocalDate.parse(sample.get("expiresOn").asText()));
         }
@@ -104,9 +111,9 @@ class FreelanceLeaveRulesSpecTest {
 
         for (JsonNode testCase : spec.get("cases")) {
             tests.add(DynamicTest.dynamicTest(testCase.get("name").asText(), () -> {
-                Freelancer freelancer = Freelancer.builder()
+                Worker worker = Worker.builder()
                         .id(1L)
-                        .name("기준")
+                        .name("기준").employeeNo("S00001")
                         .joinedOn(LocalDate.parse(testCase.get("joinedOn").asText()))
                         .resignedOn(testCase.get("resignedOn").isNull()
                                 ? null : LocalDate.parse(testCase.get("resignedOn").asText()))
@@ -114,12 +121,12 @@ class FreelanceLeaveRulesSpecTest {
                 LocalDate asOf = LocalDate.parse(testCase.get("asOf").asText());
                 Set<LocalDate> holidays = dates(testCase.get("holidays"));
 
-                assertThat(policy.monthlyGrantCandidates(freelancer, asOf, holidays))
-                        .extracting(FreelanceLeavePolicy.MonthlyGrant::grantedOn)
+                assertThat(policy.monthlyGrantCandidates(worker, asOf, holidays))
+                        .extracting(LeavePolicy.MonthlyGrant::grantedOn)
                         .as("월차 부여일")
                         .containsExactlyElementsOf(texts(testCase.get("monthlyGrants")).stream().map(LocalDate::parse).toList());
 
-                assertThat(policy.summerGrantDates(freelancer, asOf, holidays))
+                assertThat(policy.summerGrantDates(worker, asOf, holidays))
                         .as("여름휴가 부여일")
                         .containsExactlyElementsOf(texts(testCase.get("summerGrants")).stream().map(LocalDate::parse).toList());
             }));

@@ -22,8 +22,8 @@ public class CondolenceEvent {
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "freelancer_id", nullable = false)
-    private Freelancer freelancer;
+    @JoinColumn(name = "worker_id", nullable = false)
+    private Worker worker;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)

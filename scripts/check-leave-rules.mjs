@@ -3,11 +3,11 @@
  * 휴가 규칙 기준 점검. check.ps1 / check.sh 가 호출한다.
  *
  * scripts/leave-rules.json 이 규칙의 단일 출처이고, 실제 동작과의 대조는
- * backend 의 FreelanceLeaveRulesSpecTest 가 이 파일을 읽어서 한다.
+ * backend 의 LeaveRulesSpecTest 가 이 파일을 읽어서 한다.
  * 여기서는 기준 파일 자체가 성한지와, 코드·설정과 어긋나지 않는지를 본다.
  *
  *   1. 기준 파일이 있고 JSON 으로 읽히는지
- *   2. rules / cases / leaveTypes / condolenceDays 가 비어 있지 않고 사례 형식이 맞는지
+ *   2. rules / cases / leaveTypes / condolenceReasons 가 비어 있지 않고 사례 형식이 맞는지
  *   3. 시행일이 application.yml 의 기본값과 같은지 (다르면 배포된 동작과 기준이 갈린다)
  *   4. 기준을 대조하는 테스트가 아직 있고 이 파일을 읽고 있는지 (테스트만 지우면 고정이 풀린다)
  */
@@ -21,7 +21,7 @@ const SPEC = join(repoRoot, 'scripts', 'leave-rules.json');
 const YML = join(repoRoot, 'backend', 'src', 'main', 'resources', 'application.yml');
 const SPEC_TEST = join(
   repoRoot, 'backend', 'src', 'test', 'java', 'com', 'j2s', 'attendance', 'service',
-  'FreelanceLeaveRulesSpecTest.java',
+  'LeaveRulesSpecTest.java',
 );
 
 const problems = [];
@@ -49,8 +49,14 @@ if (!nonEmptyArray('leaveTypes')) fail('leaveTypes 가 비어 있습니다.');
 if (!nonEmptyArray('expirySamples')) fail('expirySamples 가 비어 있습니다.');
 if (!nonEmptyArray('cases')) fail('cases 가 비어 있습니다 — 부여일 사례가 있어야 기준이 고정됩니다.');
 
-if (!spec.condolenceDays || Object.keys(spec.condolenceDays).length === 0) {
-  fail('condolenceDays 가 비어 있습니다.');
+if (!nonEmptyArray('condolenceReasons')) {
+  fail('condolenceReasons 가 비어 있습니다.');
+} else {
+  for (const [index, reason] of spec.condolenceReasons.entries()) {
+    if (!reason.code || !reason.label || !Number.isInteger(reason.days) || reason.days < 1) {
+      fail(`condolenceReasons[${index}]: code / label / days(1 이상 정수) 가 필요합니다.`);
+    }
+  }
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -89,9 +95,9 @@ if (!existsSync(YML)) {
 
 // 4. 대조 테스트가 남아 있는지
 if (!existsSync(SPEC_TEST)) {
-  fail('FreelanceLeaveRulesSpecTest 가 없습니다 — 이 테스트가 있어야 기준이 코드와 대조됩니다.');
+  fail('LeaveRulesSpecTest 가 없습니다 — 이 테스트가 있어야 기준이 코드와 대조됩니다.');
 } else if (!readFileSync(SPEC_TEST, 'utf8').includes('leave-rules.json')) {
-  fail('FreelanceLeaveRulesSpecTest 가 더 이상 scripts/leave-rules.json 을 읽지 않습니다.');
+  fail('LeaveRulesSpecTest 가 더 이상 scripts/leave-rules.json 을 읽지 않습니다.');
 }
 
 // 결과
@@ -102,6 +108,6 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `규칙 ${spec.rules.length}개 · 사례 ${spec.cases.length}개 · 경조 사유 ${Object.keys(spec.condolenceDays).length}개 · 시행일 ${spec.effectiveFrom}`,
+  `규칙 ${spec.rules.length}개 · 사례 ${spec.cases.length}개 · 경조 사유 ${spec.condolenceReasons.length}개 · 시행일 ${spec.effectiveFrom}`,
 );
-console.log('동작 대조는 backend 의 FreelanceLeaveRulesSpecTest 가 mvn test 에서 수행합니다.');
+console.log('동작 대조는 backend 의 LeaveRulesSpecTest 가 mvn test 에서 수행합니다.');

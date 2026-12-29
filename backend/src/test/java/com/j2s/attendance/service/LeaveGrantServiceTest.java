@@ -2,7 +2,7 @@ package com.j2s.attendance.service;
 
 import com.j2s.attendance.dto.LeaveGrantRunDto;
 import com.j2s.attendance.entity.*;
-import com.j2s.attendance.repository.FreelancerRepository;
+import com.j2s.attendance.repository.WorkerRepository;
 import com.j2s.attendance.repository.HolidayRepository;
 import com.j2s.attendance.repository.LeaveGrantRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,13 +26,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 요구사항의 테스트 케이스를 부여 엔진 수준에서 고정한다.
+ * 요구사항의 테스트 케이스를 부여 엔진 수준에서 고정한다. 대상은 입사일이 입력된 작업자다.
  * 월차에 만근(결근) 조건은 두지 않으므로 부여는 재직 기간과 시행일만 따진다.
  */
 @ExtendWith(MockitoExtension.class)
 class LeaveGrantServiceTest {
 
-    @Mock private FreelancerRepository freelancerRepository;
+    @Mock private WorkerRepository workerRepository;
     @Mock private LeaveGrantRepository grantRepository;
     @Mock private HolidayRepository holidayRepository;
 
@@ -43,27 +43,27 @@ class LeaveGrantServiceTest {
         service = newService("");
 
         lenient().when(holidayRepository.findAll()).thenReturn(List.of());
-        lenient().when(grantRepository.existsByFreelancerIdAndTypeAndGrantedOn(any(), any(), any())).thenReturn(false);
+        lenient().when(grantRepository.existsByWorkerIdAndTypeAndGrantedOn(any(), any(), any())).thenReturn(false);
         lenient().when(grantRepository.findByStatusAndExpiresOnBefore(any(), any())).thenReturn(List.of());
-        lenient().when(grantRepository.findByStatusAndFreelancer_ResignedOnBefore(any(), any())).thenReturn(List.of());
+        lenient().when(grantRepository.findByStatusAndWorker_ResignedOnBefore(any(), any())).thenReturn(List.of());
     }
 
     private LeaveGrantService newService(String effectiveFrom) {
         BusinessDayCalendar calendar = new BusinessDayCalendar(
                 holidayRepository, new WorkHourPolicy("09:00", "18:00", "19:00", "12:00", "13:00"));
-        return new LeaveGrantService(freelancerRepository, grantRepository,
-                calendar, new FreelanceLeavePolicy(calendar), effectiveFrom);
+        return new LeaveGrantService(workerRepository, grantRepository,
+                calendar, new LeavePolicy(calendar), effectiveFrom);
     }
 
-    private Freelancer freelancer(long id, String joinedOn) {
-        Freelancer freelancer = Freelancer.builder().id(id).name("홍길동").joinedOn(LocalDate.parse(joinedOn)).build();
-        when(freelancerRepository.findAllByOrderByJoinedOnAscIdAsc()).thenReturn(List.of(freelancer));
-        return freelancer;
+    private Worker worker(long id, String joinedOn) {
+        Worker worker = Worker.builder().id(id).name("홍길동").employeeNo("S06098").joinedOn(LocalDate.parse(joinedOn)).build();
+        when(workerRepository.findByJoinedOnIsNotNullOrderByJoinedOnAscIdAsc()).thenReturn(List.of(worker));
+        return worker;
     }
 
     /** 2028-01-01 부여만 남고 2027년 부여분은 이미 처리된 상태로 둔다 */
     private void onlyNewYearGrantsMissing() {
-        when(grantRepository.existsByFreelancerIdAndTypeAndGrantedOn(any(), any(), any()))
+        when(grantRepository.existsByWorkerIdAndTypeAndGrantedOn(any(), any(), any()))
                 .thenAnswer(call -> !call.getArgument(2).equals(LocalDate.parse("2028-01-01")));
     }
 
@@ -77,7 +77,7 @@ class LeaveGrantServiceTest {
 
     @Test
     void 케이스1_2027_03_10_입사자는_여름휴가_3일과_월차_8일을_받는다() {
-        freelancer(1L, "2027-03-10");
+        worker(1L, "2027-03-10");
 
         LeaveGrantRunDto result = service.run(LocalDate.parse("2027-12-31"));
 
@@ -92,7 +92,7 @@ class LeaveGrantServiceTest {
 
     @Test
     void 부여된_휴가는_미사용_상태이고_사용기한은_그해_12월31일이다() {
-        freelancer(1L, "2027-03-10");
+        worker(1L, "2027-03-10");
 
         service.run(LocalDate.parse("2027-05-01"));
 
@@ -106,7 +106,7 @@ class LeaveGrantServiceTest {
 
     @Test
     void 케이스2_2027_04_01_입사자는_당일_여름휴가를_받고_월차는_5월1일에_처음_받는다() {
-        freelancer(2L, "2027-04-01");
+        worker(2L, "2027-04-01");
 
         LeaveGrantRunDto result = service.run(LocalDate.parse("2027-05-01"));
 
@@ -123,7 +123,7 @@ class LeaveGrantServiceTest {
     @Test
     void 케이스3_6월에_결근해도_7월1일_월차와_여름휴가가_모두_부여된다() {
         // 만근 조건을 두지 않기로 해서 결근은 월차 부여에 영향을 주지 않는다
-        freelancer(1L, "2027-03-10");
+        worker(1L, "2027-03-10");
 
         LeaveGrantRunDto result = service.run(LocalDate.parse("2027-07-01"));
 
@@ -139,7 +139,7 @@ class LeaveGrantServiceTest {
 
     @Test
     void 케이스4_6월에_휴가를_써도_7월1일_월차가_정상_발생한다() {
-        freelancer(1L, "2027-03-10");   // 휴가 사용은 부여에 영향을 주지 않는다
+        worker(1L, "2027-03-10");   // 휴가 사용은 부여에 영향을 주지 않는다
 
         LeaveGrantRunDto result = service.run(LocalDate.parse("2027-07-01"));
 
@@ -154,10 +154,10 @@ class LeaveGrantServiceTest {
 
     @Test
     void 케이스5_연말이_지나면_미사용분이_소멸하고_1월1일에_월차와_여름휴가가_새로_부여된다() {
-        Freelancer freelancer = freelancer(1L, "2027-03-10");
+        Worker worker = worker(1L, "2027-03-10");
         onlyNewYearGrantsMissing();
         LeaveGrant unused2027 = LeaveGrant.builder()
-                .freelancer(freelancer).type(LeaveType.MONTHLY)
+                .worker(worker).type(LeaveType.MONTHLY)
                 .grantedOn(LocalDate.parse("2027-05-01")).expiresOn(LocalDate.parse("2027-12-31"))
                 .status(GrantStatus.AVAILABLE).build();
         when(grantRepository.findByStatusAndExpiresOnBefore(GrantStatus.AVAILABLE, LocalDate.parse("2028-01-01")))
@@ -178,7 +178,7 @@ class LeaveGrantServiceTest {
 
     @Test
     void _12월_재직분은_다음해_1월1일에_부여되고_사용기한도_다음해_12월31일이다() {
-        freelancer(1L, "2027-03-10");
+        worker(1L, "2027-03-10");
         onlyNewYearGrantsMissing();
 
         service.run(LocalDate.parse("2028-01-01"));
@@ -196,8 +196,8 @@ class LeaveGrantServiceTest {
 
     @Test
     void 같은_날짜로_다시_실행해도_중복_부여하지_않는다() {
-        freelancer(1L, "2027-03-10");
-        when(grantRepository.existsByFreelancerIdAndTypeAndGrantedOn(any(), any(), any())).thenReturn(true);
+        worker(1L, "2027-03-10");
+        when(grantRepository.existsByWorkerIdAndTypeAndGrantedOn(any(), any(), any())).thenReturn(true);
 
         LeaveGrantRunDto result = service.run(LocalDate.parse("2027-12-31"));
 
@@ -210,13 +210,13 @@ class LeaveGrantServiceTest {
 
     @Test
     void 퇴사일이_지나면_남은_휴가가_소멸한다() {
-        Freelancer freelancer = freelancer(1L, "2027-03-10");
-        freelancer.setResignedOn(LocalDate.parse("2027-08-31"));
+        Worker worker = worker(1L, "2027-03-10");
+        worker.setResignedOn(LocalDate.parse("2027-08-31"));
         LeaveGrant remaining = LeaveGrant.builder()
-                .freelancer(freelancer).type(LeaveType.SUMMER)
+                .worker(worker).type(LeaveType.SUMMER)
                 .grantedOn(LocalDate.parse("2027-07-01")).expiresOn(LocalDate.parse("2027-12-31"))
                 .status(GrantStatus.AVAILABLE).build();
-        when(grantRepository.findByStatusAndFreelancer_ResignedOnBefore(GrantStatus.AVAILABLE, LocalDate.parse("2027-09-01")))
+        when(grantRepository.findByStatusAndWorker_ResignedOnBefore(GrantStatus.AVAILABLE, LocalDate.parse("2027-09-01")))
                 .thenReturn(List.of(remaining));
 
         LeaveGrantRunDto result = service.run(LocalDate.parse("2027-09-01"));
@@ -228,13 +228,13 @@ class LeaveGrantServiceTest {
 
     @Test
     void 퇴사일_당일까지는_소멸하지_않는다() {
-        Freelancer freelancer = freelancer(1L, "2027-03-10");
-        freelancer.setResignedOn(LocalDate.parse("2027-08-31"));
+        Worker worker = worker(1L, "2027-03-10");
+        worker.setResignedOn(LocalDate.parse("2027-08-31"));
 
         LeaveGrantRunDto result = service.run(LocalDate.parse("2027-08-31"));
 
         assertThat(result.expiredByResignation()).isZero();
-        verify(grantRepository).findByStatusAndFreelancer_ResignedOnBefore(
+        verify(grantRepository).findByStatusAndWorker_ResignedOnBefore(
                 eq(GrantStatus.AVAILABLE), eq(LocalDate.parse("2027-08-31")));
     }
 
@@ -242,7 +242,7 @@ class LeaveGrantServiceTest {
 
     @Test
     void 시행일_이전_부여일은_건너뛴다() {
-        freelancer(1L, "2027-03-10");
+        worker(1L, "2027-03-10");
 
         LeaveGrantRunDto result = newService("2027-09-01").run(LocalDate.parse("2027-12-31"));
 

@@ -1,7 +1,7 @@
 {
   "_": [
     "프리랜서 휴가 기준. 이 파일이 규칙의 단일 출처다.",
-    "backend 의 FreelanceLeaveRulesSpecTest 가 이 파일을 읽어 실제 동작과 대조하므로,",
+    "backend 의 LeaveRulesSpecTest 가 이 파일을 읽어 실제 동작과 대조하므로,",
     "코드를 고쳐 규칙이 바뀌면 테스트가 깨진다. 규칙을 의도적으로 바꿀 때만 이 파일을 고치고,",
     "그 변경은 커밋 diff 에 그대로 드러나게 둔다. (scripts/check.ps1 의 '휴가 규칙 기준' 단계도 함께 본다)"
   ],
@@ -9,6 +9,7 @@
   "effectiveFrom": "2027-01-01",
 
   "rules": [
+    "휴가 대상 — 기기관리에 등록된 작업자 중 관리자가 입사일을 채운 사람. 별도 인원 명부를 두지 않는다.",
     "모든 휴가는 1일 단위로만 사용한다 (반차 없음, 건강검진 반차도 없음).",
     "금액 계산·공제·정산은 다루지 않고 일수만 관리한다.",
     "월차와 여름휴가는 잔여일수를 따로 관리한다.",
@@ -29,14 +30,14 @@
 
   "leaveTypes": ["MONTHLY", "SUMMER", "CONDOLENCE"],
 
-  "condolenceDays": {
-    "SELF_MARRIAGE": 5,
-    "SPOUSE_DEATH": 5,
-    "CHILD_DEATH": 5,
-    "PARENT_DEATH": 3,
-    "GRANDPARENT_DEATH": 1,
-    "SIBLING_DEATH": 1
-  },
+  "condolenceReasons": [
+    { "code": "SELF_MARRIAGE", "label": "본인의 결혼", "days": 5 },
+    { "code": "SPOUSE_DEATH", "label": "배우자의 사망", "days": 5 },
+    { "code": "CHILD_DEATH", "label": "자녀의 사망", "days": 5 },
+    { "code": "PARENT_DEATH", "label": "본인 및 배우자의 부모 사망", "days": 3 },
+    { "code": "GRANDPARENT_DEATH", "label": "본인 및 배우자의 조부모·외조부모 사망", "days": 1 },
+    { "code": "SIBLING_DEATH", "label": "본인 및 배우자의 형제·자매 사망", "days": 1 }
+  ],
 
   "expirySamples": [
     { "grantedOn": "2027-05-01", "expiresOn": "2027-12-31" },

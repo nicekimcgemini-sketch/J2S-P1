@@ -2,18 +2,18 @@ package com.j2s.attendance.controller;
 
 import com.j2s.attendance.dto.AbsenceRequestDto;
 import com.j2s.attendance.dto.CondolenceLeaveRequestDto;
-import com.j2s.attendance.dto.FreelancerRequestDto;
 import com.j2s.attendance.dto.LeaveBalanceDto;
 import com.j2s.attendance.dto.LeaveGrantRunDto;
 import com.j2s.attendance.dto.LeaveHistoryDto;
+import com.j2s.attendance.dto.LeaveProfileRequestDto;
 import com.j2s.attendance.dto.LeaveUsageRequestDto;
 import com.j2s.attendance.entity.Absence;
 import com.j2s.attendance.entity.CondolenceEvent;
-import com.j2s.attendance.entity.Freelancer;
 import com.j2s.attendance.entity.LeaveUsage;
-import com.j2s.attendance.service.FreelanceLeaveService;
-import com.j2s.attendance.service.FreelancerService;
+import com.j2s.attendance.entity.Worker;
 import com.j2s.attendance.service.LeaveGrantService;
+import com.j2s.attendance.service.LeaveMemberService;
+import com.j2s.attendance.service.LeaveService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,72 +25,73 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * 프리랜서 휴가 관리 (관리자 전용 — {@code /api/admin/**} 는 SecurityConfig 가 ROLE_ADMIN 으로 막는다).
+ * 휴가관리 (관리자 전용 — {@code /api/admin/**} 는 SecurityConfig 가 ROLE_ADMIN 으로 막는다).
+ *
+ * <p>대상 명부는 기기관리와 같은 작업자다. {@code {id}} 는 작업자 id.
  */
 @RestController
-@RequestMapping("/api/admin/freelancers")
+@RequestMapping("/api/admin/leaves")
 @RequiredArgsConstructor
-public class FreelanceController {
+public class LeaveController {
 
-    private final FreelancerService freelancerService;
-    private final FreelanceLeaveService leaveService;
+    private final LeaveMemberService memberService;
+    private final LeaveService leaveService;
     private final LeaveGrantService grantService;
 
-    // --- 인원 ---
+    // --- 명부 ---
 
-    @GetMapping
-    public ResponseEntity<List<Freelancer>> getAll() {
-        return ResponseEntity.ok(freelancerService.getAll());
+    /** 기기관리에 등록된 작업자 전원 (입사일 미입력자 포함) */
+    @GetMapping("/members")
+    public ResponseEntity<List<Worker>> getMembers() {
+        return ResponseEntity.ok(memberService.getAll());
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<Freelancer> get(@PathVariable Long id) {
-        return ResponseEntity.ok(freelancerService.get(id));
+    @GetMapping("/members/{id}")
+    public ResponseEntity<Worker> getMember(@PathVariable Long id) {
+        return ResponseEntity.ok(memberService.get(id));
     }
 
-    @PostMapping
-    public ResponseEntity<Freelancer> create(@Valid @RequestBody FreelancerRequestDto request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(freelancerService.create(request));
+    /** 입사일·퇴사일 설정 — 입사일이 채워져야 휴가 부여 대상이 된다 */
+    @PutMapping("/members/{id}/profile")
+    public ResponseEntity<Worker> setProfile(@PathVariable Long id,
+                                             @Valid @RequestBody LeaveProfileRequestDto request) {
+        return ResponseEntity.ok(memberService.setProfile(id, request));
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<Freelancer> update(@PathVariable Long id, @Valid @RequestBody FreelancerRequestDto request) {
-        return ResponseEntity.ok(freelancerService.update(id, request));
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        freelancerService.delete(id);
+    /** 휴가 기록 초기화 — 부여·사용·경조사·결근을 지우고 입사일·퇴사일을 비운다 (작업자는 남는다) */
+    @DeleteMapping("/members/{id}/leave-data")
+    public ResponseEntity<Void> resetLeaveData(@PathVariable Long id) {
+        memberService.resetLeaveData(id);
         return ResponseEntity.noContent().build();
     }
 
     // --- 결근 ---
 
-    @GetMapping("/{id}/absences")
+    @GetMapping("/members/{id}/absences")
     public ResponseEntity<List<Absence>> getAbsences(@PathVariable Long id) {
-        return ResponseEntity.ok(freelancerService.getAbsences(id));
+        return ResponseEntity.ok(memberService.getAbsences(id));
     }
 
-    @PostMapping("/{id}/absences")
+    @PostMapping("/members/{id}/absences")
     public ResponseEntity<Absence> addAbsence(@PathVariable Long id, @Valid @RequestBody AbsenceRequestDto request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(freelancerService.addAbsence(id, request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(memberService.addAbsence(id, request));
     }
 
-    @DeleteMapping("/{id}/absences")
+    @DeleteMapping("/members/{id}/absences")
     public ResponseEntity<Void> removeAbsence(@PathVariable Long id,
                                               @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        freelancerService.removeAbsence(id, date);
+        memberService.removeAbsence(id, date);
         return ResponseEntity.noContent().build();
     }
 
     // --- 휴가 사용 ---
 
-    @PostMapping("/{id}/leaves")
+    @PostMapping("/members/{id}/usages")
     public ResponseEntity<LeaveUsage> use(@PathVariable Long id, @Valid @RequestBody LeaveUsageRequestDto request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(leaveService.use(id, request));
     }
 
-    @DeleteMapping("/{id}/leaves")
+    @DeleteMapping("/members/{id}/usages")
     public ResponseEntity<Void> cancel(@PathVariable Long id,
                                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         leaveService.cancel(id, date);
@@ -99,18 +100,18 @@ public class FreelanceController {
 
     // --- 경조휴가 ---
 
-    @GetMapping("/{id}/condolence-leaves")
+    @GetMapping("/members/{id}/condolence-events")
     public ResponseEntity<List<CondolenceEvent>> getCondolenceEvents(@PathVariable Long id) {
         return ResponseEntity.ok(leaveService.getCondolenceEvents(id));
     }
 
-    @PostMapping("/{id}/condolence-leaves")
+    @PostMapping("/members/{id}/condolence-events")
     public ResponseEntity<List<LeaveUsage>> useCondolence(@PathVariable Long id,
                                                           @Valid @RequestBody CondolenceLeaveRequestDto request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(leaveService.useCondolence(id, request));
     }
 
-    @PostMapping("/{id}/condolence-leaves/{eventId}/days")
+    @PostMapping("/members/{id}/condolence-events/{eventId}/days")
     public ResponseEntity<LeaveUsage> addCondolenceDay(@PathVariable Long id, @PathVariable Long eventId,
                                                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return ResponseEntity.status(HttpStatus.CREATED).body(leaveService.addCondolenceDay(id, eventId, date));
@@ -118,26 +119,26 @@ public class FreelanceController {
 
     // --- 현황·이력 ---
 
-    @GetMapping("/leave-balances")
+    @GetMapping("/balances")
     public ResponseEntity<List<LeaveBalanceDto>> getBalances(@RequestParam(required = false) Integer year) {
         return ResponseEntity.ok(leaveService.balances(yearOrNow(year)));
     }
 
-    @GetMapping("/{id}/leave-balance")
+    @GetMapping("/members/{id}/balance")
     public ResponseEntity<LeaveBalanceDto> getBalance(@PathVariable Long id,
                                                       @RequestParam(required = false) Integer year) {
         return ResponseEntity.ok(leaveService.balanceOf(id, yearOrNow(year)));
     }
 
     /** year 를 생략하면 전체 기간 */
-    @GetMapping("/{id}/leave-history")
+    @GetMapping("/members/{id}/history")
     public ResponseEntity<LeaveHistoryDto> getHistory(@PathVariable Long id,
                                                       @RequestParam(required = false) Integer year) {
         return ResponseEntity.ok(leaveService.historyOf(id, year));
     }
 
     /** 부여·소멸 일괄 처리. 같은 날짜로 여러 번 실행해도 중복 부여하지 않는다. */
-    @PostMapping("/leave-grants/run")
+    @PostMapping("/grants/run")
     public ResponseEntity<LeaveGrantRunDto> runGrants(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
         return ResponseEntity.ok(grantService.run(asOf == null ? LocalDate.now() : asOf));

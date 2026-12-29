@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface CondolenceEventRepository extends JpaRepository<CondolenceEvent, Long> {
 
-    List<CondolenceEvent> findByFreelancerIdOrderByOccurredOnDescIdDesc(Long freelancerId);
+    List<CondolenceEvent> findByWorkerIdOrderByOccurredOnDescIdDesc(Long workerId);
 
-    void deleteByFreelancerId(Long freelancerId);
+    void deleteByWorkerId(Long workerId);
 }

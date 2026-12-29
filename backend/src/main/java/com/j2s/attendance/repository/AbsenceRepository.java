@@ -9,13 +9,13 @@ import java.util.Optional;
 
 public interface AbsenceRepository extends JpaRepository<Absence, Long> {
 
-    boolean existsByFreelancerIdAndAbsentOn(Long freelancerId, LocalDate absentOn);
+    boolean existsByWorkerIdAndAbsentOn(Long workerId, LocalDate absentOn);
 
-    Optional<Absence> findByFreelancerIdAndAbsentOn(Long freelancerId, LocalDate absentOn);
+    Optional<Absence> findByWorkerIdAndAbsentOn(Long workerId, LocalDate absentOn);
 
-    List<Absence> findByFreelancerIdOrderByAbsentOnDesc(Long freelancerId);
+    List<Absence> findByWorkerIdOrderByAbsentOnDesc(Long workerId);
 
-    List<Absence> findByFreelancerIdAndAbsentOnBetween(Long freelancerId, LocalDate start, LocalDate end);
+    List<Absence> findByWorkerIdAndAbsentOnBetween(Long workerId, LocalDate start, LocalDate end);
 
-    void deleteByFreelancerId(Long freelancerId);
+    void deleteByWorkerId(Long workerId);
 }

@@ -168,12 +168,14 @@ export const holidayApi = {
   remove: (id: number) => adminHttp.delete(`/admin/holidays/${id}`),
 };
 
-// --- 프리랜서 휴가 관리 ---
+// --- 휴가관리 (명부는 기기관리와 같은 작업자) ---
 
-export interface Freelancer {
+/** 휴가 대상자 = 작업자. 입사일이 null 이면 아직 휴가 대상이 아니다 */
+export interface LeaveMember {
   id: number;
   name: string;
-  joinedOn: string;
+  employeeNo: string;
+  joinedOn: string | null;
   resignedOn: string | null;
   createdAt: string;
 }
@@ -190,16 +192,6 @@ export type CondolenceReason =
   | 'GRANDPARENT_DEATH'
   | 'SIBLING_DEATH';
 
-/** 사유별 인정 일수 — 백엔드 CondolenceReason 과 같은 값을 쓴다 */
-export const CONDOLENCE_REASONS: { value: CondolenceReason; label: string; days: number }[] = [
-  { value: 'SELF_MARRIAGE', label: '본인의 결혼', days: 5 },
-  { value: 'SPOUSE_DEATH', label: '배우자의 사망', days: 5 },
-  { value: 'CHILD_DEATH', label: '자녀의 사망', days: 5 },
-  { value: 'PARENT_DEATH', label: '본인 및 배우자의 부모 사망', days: 3 },
-  { value: 'GRANDPARENT_DEATH', label: '본인 및 배우자의 조부모·외조부모 사망', days: 1 },
-  { value: 'SIBLING_DEATH', label: '본인 및 배우자의 형제·자매 사망', days: 1 },
-];
-
 export interface LeaveBalanceDetail {
   granted: number;
   used: number;
@@ -208,8 +200,9 @@ export interface LeaveBalanceDetail {
 }
 
 export interface LeaveBalance {
-  freelancerId: number;
+  workerId: number;
   name: string;
+  employeeNo: string;
   joinedOn: string;
   resignedOn: string | null;
   year: number;
@@ -265,43 +258,41 @@ export interface LeaveGrantRun {
   expiredByResignation: number;
 }
 
-export const freelanceApi = {
-  getAll: () => adminHttp.get<Freelancer[]>('/admin/freelancers').then(r => r.data),
-  get: (id: number) => adminHttp.get<Freelancer>(`/admin/freelancers/${id}`).then(r => r.data),
-  create: (name: string, joinedOn: string, resignedOn: string | null) =>
-    adminHttp.post<Freelancer>('/admin/freelancers', { name, joinedOn, resignedOn }).then(r => r.data),
-  update: (id: number, name: string, joinedOn: string, resignedOn: string | null) =>
-    adminHttp.put<Freelancer>(`/admin/freelancers/${id}`, { name, joinedOn, resignedOn }).then(r => r.data),
-  remove: (id: number) => adminHttp.delete(`/admin/freelancers/${id}`),
+export const leaveApi = {
+  getMembers: () => adminHttp.get<LeaveMember[]>('/admin/leaves/members').then(r => r.data),
+  getMember: (id: number) => adminHttp.get<LeaveMember>(`/admin/leaves/members/${id}`).then(r => r.data),
+  setProfile: (id: number, joinedOn: string, resignedOn: string | null) =>
+    adminHttp.put<LeaveMember>(`/admin/leaves/members/${id}/profile`, { joinedOn, resignedOn }).then(r => r.data),
+  resetLeaveData: (id: number) => adminHttp.delete(`/admin/leaves/members/${id}/leave-data`),
 
-  getAbsences: (id: number) => adminHttp.get<Absence[]>(`/admin/freelancers/${id}/absences`).then(r => r.data),
+  getAbsences: (id: number) => adminHttp.get<Absence[]>(`/admin/leaves/members/${id}/absences`).then(r => r.data),
   addAbsence: (id: number, absentOn: string, note: string | null) =>
-    adminHttp.post<Absence>(`/admin/freelancers/${id}/absences`, { absentOn, note }).then(r => r.data),
+    adminHttp.post<Absence>(`/admin/leaves/members/${id}/absences`, { absentOn, note }).then(r => r.data),
   removeAbsence: (id: number, date: string) =>
-    adminHttp.delete(`/admin/freelancers/${id}/absences`, { params: { date } }),
+    adminHttp.delete(`/admin/leaves/members/${id}/absences`, { params: { date } }),
 
   use: (id: number, type: LeaveType, usedOn: string, note: string | null) =>
-    adminHttp.post(`/admin/freelancers/${id}/leaves`, { type, usedOn, note }).then(r => r.data),
+    adminHttp.post(`/admin/leaves/members/${id}/usages`, { type, usedOn, note }).then(r => r.data),
   cancel: (id: number, date: string) =>
-    adminHttp.delete(`/admin/freelancers/${id}/leaves`, { params: { date } }),
+    adminHttp.delete(`/admin/leaves/members/${id}/usages`, { params: { date } }),
 
   getCondolenceEvents: (id: number) =>
-    adminHttp.get<CondolenceEvent[]>(`/admin/freelancers/${id}/condolence-leaves`).then(r => r.data),
+    adminHttp.get<CondolenceEvent[]>(`/admin/leaves/members/${id}/condolence-events`).then(r => r.data),
   useCondolence: (id: number, reason: CondolenceReason, occurredOn: string, startOn: string) =>
-    adminHttp.post(`/admin/freelancers/${id}/condolence-leaves`, { reason, occurredOn, startOn }).then(r => r.data),
+    adminHttp.post(`/admin/leaves/members/${id}/condolence-events`, { reason, occurredOn, startOn }).then(r => r.data),
   addCondolenceDay: (id: number, eventId: number, date: string) =>
-    adminHttp.post(`/admin/freelancers/${id}/condolence-leaves/${eventId}/days`, null, { params: { date } })
+    adminHttp.post(`/admin/leaves/members/${id}/condolence-events/${eventId}/days`, null, { params: { date } })
       .then(r => r.data),
 
   getBalances: (year?: number) =>
-    adminHttp.get<LeaveBalance[]>('/admin/freelancers/leave-balances', { params: { year } }).then(r => r.data),
+    adminHttp.get<LeaveBalance[]>('/admin/leaves/balances', { params: { year } }).then(r => r.data),
   getBalance: (id: number, year?: number) =>
-    adminHttp.get<LeaveBalance>(`/admin/freelancers/${id}/leave-balance`, { params: { year } }).then(r => r.data),
+    adminHttp.get<LeaveBalance>(`/admin/leaves/members/${id}/balance`, { params: { year } }).then(r => r.data),
   getHistory: (id: number, year?: number) =>
-    adminHttp.get<LeaveHistory>(`/admin/freelancers/${id}/leave-history`, { params: { year } }).then(r => r.data),
+    adminHttp.get<LeaveHistory>(`/admin/leaves/members/${id}/history`, { params: { year } }).then(r => r.data),
 
   runGrants: (asOf?: string) =>
-    adminHttp.post<LeaveGrantRun>('/admin/freelancers/leave-grants/run', null, { params: { asOf } }).then(r => r.data),
+    adminHttp.post<LeaveGrantRun>('/admin/leaves/grants/run', null, { params: { asOf } }).then(r => r.data),
 };
 
 export const qrApi = {

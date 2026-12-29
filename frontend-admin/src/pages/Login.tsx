@@ -35,7 +35,7 @@ export default function Login() {
       >
         <div className="mb-1 flex items-center gap-2 text-[13px] font-medium text-slate-500">
           <Activity className="h-4 w-4 text-brand-600" strokeWidth={2} />
-          출퇴근 모니터링
+          업무관리
         </div>
         <h2 className="mb-1 font-display text-xl font-bold text-slate-900">관리자 로그인</h2>
 

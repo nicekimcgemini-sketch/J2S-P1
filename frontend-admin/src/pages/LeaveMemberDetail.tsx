@@ -5,14 +5,14 @@ import { ko } from 'date-fns/locale';
 import { ArrowLeft, Plus, Trash2, X } from 'lucide-react';
 import {
   Absence,
-  CONDOLENCE_REASONS,
   CondolenceReason,
-  Freelancer,
   LeaveBalance,
   LeaveHistory,
+  LeaveMember,
   LeaveType,
-  freelanceApi,
+  leaveApi,
 } from '../services/api';
+import { CONDOLENCE_REASONS } from '../services/leaveRules';
 import { AlertBanner, Button, LoadingRow, Panel, StatusPill, inputClass } from '../components/dashboard';
 
 const LEAVE_TYPE_LABEL: Record<LeaveType, string> = {
@@ -43,12 +43,12 @@ function BalanceCard({ title, detail }: { title: string; detail: LeaveBalance['m
   );
 }
 
-export default function FreelancerDetail() {
+export default function LeaveMemberDetail() {
   const { id } = useParams();
-  const freelancerId = Number(id);
+  const workerId = Number(id);
   const [year, setYear] = useState(new Date().getFullYear());
 
-  const [freelancer, setFreelancer] = useState<Freelancer | null>(null);
+  const [member, setMember] = useState<LeaveMember | null>(null);
   const [balance, setBalance] = useState<LeaveBalance | null>(null);
   const [history, setHistory] = useState<LeaveHistory>({ grants: [], usages: [] });
   const [absences, setAbsences] = useState<Absence[]>([]);
@@ -62,17 +62,19 @@ export default function FreelancerDetail() {
   const [reason, setReason] = useState<CondolenceReason>('PARENT_DEATH');
   const [occurredOn, setOccurredOn] = useState('');
   const [startOn, setStartOn] = useState('');
+  const [resignedOn, setResignedOn] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const [person, bal, hist, abs] = await Promise.all([
-        freelanceApi.get(freelancerId),
-        freelanceApi.getBalance(freelancerId, year),
-        freelanceApi.getHistory(freelancerId, year),
-        freelanceApi.getAbsences(freelancerId),
+        leaveApi.getMember(workerId),
+        leaveApi.getBalance(workerId, year),
+        leaveApi.getHistory(workerId, year),
+        leaveApi.getAbsences(workerId),
       ]);
-      setFreelancer(person);
+      setMember(person);
+      setResignedOn(person.resignedOn ?? '');
       setBalance(bal);
       setHistory(hist);
       setAbsences(abs);
@@ -81,7 +83,7 @@ export default function FreelancerDetail() {
     } finally {
       setLoading(false);
     }
-  }, [freelancerId, year]);
+  }, [workerId, year]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -103,7 +105,7 @@ export default function FreelancerDetail() {
   const handleUse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!usedOn) return;
-    if (await run(() => freelanceApi.use(freelancerId, leaveType, usedOn, null), '휴가 사용 등록에 실패했습니다.')) {
+    if (await run(() => leaveApi.use(workerId, leaveType, usedOn, null), '휴가 사용 등록에 실패했습니다.')) {
       setUsedOn('');
     }
   };
@@ -111,7 +113,7 @@ export default function FreelancerDetail() {
   const handleCondolence = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!occurredOn || !startOn) return;
-    if (await run(() => freelanceApi.useCondolence(freelancerId, reason, occurredOn, startOn), '경조휴가 등록에 실패했습니다.')) {
+    if (await run(() => leaveApi.useCondolence(workerId, reason, occurredOn, startOn), '경조휴가 등록에 실패했습니다.')) {
       setOccurredOn('');
       setStartOn('');
     }
@@ -120,12 +122,20 @@ export default function FreelancerDetail() {
   const handleAbsence = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!absentOn) return;
-    if (await run(() => freelanceApi.addAbsence(freelancerId, absentOn, null), '결근 등록에 실패했습니다.')) {
+    if (await run(() => leaveApi.addAbsence(workerId, absentOn, null), '결근 등록에 실패했습니다.')) {
       setAbsentOn('');
     }
   };
 
-  if (loading && !freelancer) {
+  const handleResignedOn = async () => {
+    if (!member?.joinedOn) return;
+    await run(
+      () => leaveApi.setProfile(workerId, member.joinedOn as string, resignedOn || null),
+      '퇴사일 저장에 실패했습니다.',
+    );
+  };
+
+  if (loading && !member) {
     return <div className="flex flex-1 flex-col gap-5 p-7"><LoadingRow /></div>;
   }
 
@@ -134,20 +144,23 @@ export default function FreelancerDetail() {
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
-            to="/admin/freelancers"
+            to="/admin/leaves"
             title="목록으로"
             className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <h1 className="font-display text-xl font-bold text-slate-900">{freelancer?.name}</h1>
+            <h1 className="font-display text-xl font-bold text-slate-900">
+              {member?.name}
+              <span className="ml-2 font-mono text-[13px] font-normal text-slate-500">{member?.employeeNo}</span>
+            </h1>
             <p className="mt-0.5 font-mono text-[11px] text-slate-500">
-              {freelancer && format(parseISO(freelancer.joinedOn), 'yyyy-MM-dd')} 입사
-              {freelancer?.resignedOn && ` · ${format(parseISO(freelancer.resignedOn), 'yyyy-MM-dd')} 퇴사`}
+              {member?.joinedOn ? `${format(parseISO(member.joinedOn), 'yyyy-MM-dd')} 입사` : '입사일 미입력'}
+              {member?.resignedOn && ` · ${format(parseISO(member.resignedOn), 'yyyy-MM-dd')} 퇴사`}
             </p>
           </div>
-          {freelancer?.resignedOn ? <StatusPill tone="crit">퇴사</StatusPill> : <StatusPill tone="ok">재직</StatusPill>}
+          {member?.resignedOn ? <StatusPill tone="crit">퇴사</StatusPill> : <StatusPill tone="ok">재직</StatusPill>}
         </div>
         <select
           className={inputClass}
@@ -198,7 +211,7 @@ export default function FreelancerDetail() {
             aria-label="경조사 사유"
           >
             {CONDOLENCE_REASONS.map(r => (
-              <option key={r.value} value={r.value}>{r.label} ({r.days}일)</option>
+              <option key={r.code} value={r.code}>{r.label} ({r.days}일)</option>
             ))}
           </select>
           <label className="text-xs text-slate-500" htmlFor="occurredOn">발생일</label>
@@ -230,7 +243,7 @@ export default function FreelancerDetail() {
                   type="button"
                   title="결근 취소"
                   disabled={working}
-                  onClick={() => run(() => freelanceApi.removeAbsence(freelancerId, a.absentOn), '결근 취소에 실패했습니다.')}
+                  onClick={() => run(() => leaveApi.removeAbsence(workerId, a.absentOn), '결근 취소에 실패했습니다.')}
                   className="ml-1.5 inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-0.5 font-mono text-[11px] text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-40"
                 >
                   {format(parseISO(a.absentOn), 'MM-dd')}
@@ -243,6 +256,33 @@ export default function FreelancerDetail() {
         </form>
         <p className="mt-2.5 text-xs text-slate-500">
           결근은 기록으로만 남습니다 — 월차 부여에는 영향을 주지 않습니다(만근 조건 없음).
+        </p>
+      </Panel>
+
+      <Panel title="퇴사일" padded>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="date"
+            className={inputClass}
+            value={resignedOn}
+            onChange={e => setResignedOn(e.target.value)}
+            aria-label="퇴사일"
+          />
+          <Button variant="ghost" onClick={handleResignedOn} disabled={working || !member?.joinedOn}>
+            저장
+          </Button>
+          {member?.resignedOn && (
+            <Button
+              variant="ghost"
+              onClick={() => { setResignedOn(''); run(() => leaveApi.setProfile(workerId, member.joinedOn as string, null), '퇴사일 해제에 실패했습니다.'); }}
+              disabled={working}
+            >
+              재직으로 되돌리기
+            </Button>
+          )}
+        </div>
+        <p className="mt-2.5 text-xs text-slate-500">
+          퇴사일 당일까지는 휴가를 쓸 수 있고 다음 날부터 남은 월차·여름휴가가 소멸합니다. 이름·사번은 기기관리에서 관리합니다.
         </p>
       </Panel>
 
@@ -281,7 +321,7 @@ export default function FreelancerDetail() {
                       type="button"
                       title="사용 취소"
                       disabled={working}
-                      onClick={() => run(() => freelanceApi.cancel(freelancerId, usage.usedOn), '사용 취소에 실패했습니다.')}
+                      onClick={() => run(() => leaveApi.cancel(workerId, usage.usedOn), '사용 취소에 실패했습니다.')}
                       className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

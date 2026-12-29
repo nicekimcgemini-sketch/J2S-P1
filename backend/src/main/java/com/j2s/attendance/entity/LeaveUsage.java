@@ -14,8 +14,8 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "leave_usages",
-       uniqueConstraints = @UniqueConstraint(name = "uk_usage_freelancer_date",
-                                             columnNames = {"freelancer_id", "used_on"}))
+       uniqueConstraints = @UniqueConstraint(name = "uk_usage_worker_date",
+                                             columnNames = {"worker_id", "used_on"}))
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class LeaveUsage {
 
@@ -25,8 +25,8 @@ public class LeaveUsage {
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "freelancer_id", nullable = false)
-    private Freelancer freelancer;
+    @JoinColumn(name = "worker_id", nullable = false)
+    private Worker worker;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "leave_type", nullable = false, length = 16)

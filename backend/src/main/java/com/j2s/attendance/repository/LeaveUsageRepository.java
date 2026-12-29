@@ -9,15 +9,15 @@ import java.util.Optional;
 
 public interface LeaveUsageRepository extends JpaRepository<LeaveUsage, Long> {
 
-    boolean existsByFreelancerIdAndUsedOn(Long freelancerId, LocalDate usedOn);
+    boolean existsByWorkerIdAndUsedOn(Long workerId, LocalDate usedOn);
 
-    Optional<LeaveUsage> findByFreelancerIdAndUsedOn(Long freelancerId, LocalDate usedOn);
+    Optional<LeaveUsage> findByWorkerIdAndUsedOn(Long workerId, LocalDate usedOn);
 
-    List<LeaveUsage> findByFreelancerIdOrderByUsedOnDescIdDesc(Long freelancerId);
+    List<LeaveUsage> findByWorkerIdOrderByUsedOnDescIdDesc(Long workerId);
 
-    List<LeaveUsage> findByFreelancerIdAndUsedOnBetween(Long freelancerId, LocalDate start, LocalDate end);
+    List<LeaveUsage> findByWorkerIdAndUsedOnBetween(Long workerId, LocalDate start, LocalDate end);
 
     int countByCondolenceEventId(Long condolenceEventId);
 
-    void deleteByFreelancerId(Long freelancerId);
+    void deleteByWorkerId(Long workerId);
 }

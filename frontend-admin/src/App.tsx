@@ -7,8 +7,8 @@ import DeviceManagement from './pages/DeviceManagement';
 import AttendanceLogs from './pages/AttendanceLogs';
 import AttendanceSummary from './pages/AttendanceSummary';
 import Holidays from './pages/Holidays';
-import Freelancers from './pages/Freelancers';
-import FreelancerDetail from './pages/FreelancerDetail';
+import LeaveManagement from './pages/LeaveManagement';
+import LeaveMemberDetail from './pages/LeaveMemberDetail';
 import IpWhitelist from './pages/IpWhitelist';
 import Login from './pages/Login';
 import {
@@ -113,7 +113,7 @@ const navItems = [
   { to: '/admin/devices', label: '기기 관리', icon: Smartphone, section: '모니터링' },
   { to: '/admin/logs', label: '출퇴근 통계', icon: BarChart3, section: '모니터링' },
   { to: '/admin/summary', label: '근태 요약', icon: CalendarCheck, section: '모니터링' },
-  { to: '/admin/freelancers', label: '프리랜서 휴가', icon: Users, section: '휴가' },
+  { to: '/admin/leaves', label: '휴가관리', icon: Users, section: '휴가' },
   { to: '/admin/ip-whitelist', label: '허용 IP 관리', icon: ShieldCheck, section: '설정' },
   { to: '/admin/holidays', label: '공휴일 관리', icon: CalendarOff, section: '설정' },
 ] as const;
@@ -143,7 +143,7 @@ function AdminLayout({ session }: { session: AdminSession }) {
       <nav className="flex w-60 flex-none flex-col border-r border-slate-200 bg-white p-4">
         <div className="mb-6 flex items-center gap-2 border-b border-slate-100 px-2 pb-4">
           <Activity className="h-4.5 w-4.5 text-brand-600" strokeWidth={2} />
-          <span className="font-display text-[15px] font-bold text-slate-900">출퇴근 모니터링</span>
+          <span className="font-display text-[15px] font-bold text-slate-900">업무관리</span>
         </div>
 
         {navItems.map(item => {
@@ -219,8 +219,8 @@ export default function App() {
           <Route path="logs" element={<AttendanceLogs />} />
           <Route path="summary" element={<AttendanceSummary />} />
           <Route path="holidays" element={<Holidays />} />
-          <Route path="freelancers" element={<Freelancers />} />
-          <Route path="freelancers/:id" element={<FreelancerDetail />} />
+          <Route path="leaves" element={<LeaveManagement />} />
+          <Route path="leaves/:id" element={<LeaveMemberDetail />} />
         </Route>
       </Routes>
     </BrowserRouter>

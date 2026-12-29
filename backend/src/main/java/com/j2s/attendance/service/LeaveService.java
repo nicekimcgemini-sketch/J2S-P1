@@ -5,14 +5,14 @@ import com.j2s.attendance.dto.LeaveBalanceDto;
 import com.j2s.attendance.dto.LeaveHistoryDto;
 import com.j2s.attendance.dto.LeaveUsageRequestDto;
 import com.j2s.attendance.entity.CondolenceEvent;
-import com.j2s.attendance.entity.Freelancer;
+import com.j2s.attendance.entity.Worker;
 import com.j2s.attendance.entity.GrantStatus;
 import com.j2s.attendance.entity.LeaveGrant;
 import com.j2s.attendance.entity.LeaveType;
 import com.j2s.attendance.entity.LeaveUsage;
 import com.j2s.attendance.repository.AbsenceRepository;
 import com.j2s.attendance.repository.CondolenceEventRepository;
-import com.j2s.attendance.repository.FreelancerRepository;
+import com.j2s.attendance.repository.WorkerRepository;
 import com.j2s.attendance.repository.LeaveGrantRepository;
 import com.j2s.attendance.repository.LeaveUsageRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 휴가 사용 등록·취소와 현황 조회.
+ * 휴가 사용 등록·취소와 현황 조회. 대상은 기기관리와 같은 작업자 명부({@link Worker})다.
  *
  * <ul>
  *   <li>모든 휴가는 1일 단위다. 한 사람의 같은 날짜에는 휴가가 하나만 있을 수 있다.</li>
@@ -38,9 +38,9 @@ import java.util.Set;
  */
 @Service
 @RequiredArgsConstructor
-public class FreelanceLeaveService {
+public class LeaveService {
 
-    private final FreelancerRepository freelancerRepository;
+    private final WorkerRepository workerRepository;
     private final LeaveGrantRepository grantRepository;
     private final LeaveUsageRepository usageRepository;
     private final AbsenceRepository absenceRepository;
@@ -50,20 +50,20 @@ public class FreelanceLeaveService {
     // --- 월차·여름휴가 사용 ---
 
     @Transactional
-    public LeaveUsage use(Long freelancerId, LeaveUsageRequestDto request) {
+    public LeaveUsage use(Long workerId, LeaveUsageRequestDto request) {
         if (request.type() == LeaveType.CONDOLENCE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "경조휴가는 경조사 등록으로 신청해주세요.");
         }
-        Freelancer freelancer = get(freelancerId);
+        Worker worker = get(workerId);
         LocalDate usedOn = request.usedOn();
-        validateUsableDay(freelancer, usedOn);
+        validateUsableDay(worker, usedOn);
 
-        LeaveGrant grant = findConsumableGrant(freelancerId, request.type(), usedOn);
+        LeaveGrant grant = findConsumableGrant(workerId, request.type(), usedOn);
         grant.setStatus(GrantStatus.USED);
         grantRepository.save(grant);
 
         return usageRepository.save(LeaveUsage.builder()
-                .freelancer(freelancer)
+                .worker(worker)
                 .type(request.type())
                 .usedOn(usedOn)
                 .grant(grant)
@@ -73,9 +73,9 @@ public class FreelanceLeaveService {
 
     /** 사용 취소 — 소비했던 부여 건을 미사용으로 되돌린다. 기한이 지난 건이라면 다음 부여 처리에서 소멸된다. */
     @Transactional
-    public void cancel(Long freelancerId, LocalDate usedOn) {
-        get(freelancerId);
-        LeaveUsage usage = usageRepository.findByFreelancerIdAndUsedOn(freelancerId, usedOn)
+    public void cancel(Long workerId, LocalDate usedOn) {
+        get(workerId);
+        LeaveUsage usage = usageRepository.findByWorkerIdAndUsedOn(workerId, usedOn)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "등록되지 않은 휴가 사용일입니다."));
 
         LeaveGrant grant = usage.getGrant();
@@ -99,8 +99,8 @@ public class FreelanceLeaveService {
 
     /** 사유별 인정 일수만큼 startOn 부터 영업일을 이어서 배정한다. */
     @Transactional
-    public List<LeaveUsage> useCondolence(Long freelancerId, CondolenceLeaveRequestDto request) {
-        Freelancer freelancer = get(freelancerId);
+    public List<LeaveUsage> useCondolence(Long workerId, CondolenceLeaveRequestDto request) {
+        Worker worker = get(workerId);
         int days = request.reason().getDays();
         Set<LocalDate> holidays = calendar.holidaysBetween(request.startOn(), request.startOn().plusDays(120));
         List<LocalDate> dates = calendar.nextBusinessDays(request.startOn(), days, holidays);
@@ -108,10 +108,10 @@ public class FreelanceLeaveService {
         if (dates.size() < days) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "사용일을 배정할 영업일이 모자랍니다.");
         }
-        dates.forEach(date -> validateUsableDay(freelancer, date));
+        dates.forEach(date -> validateUsableDay(worker, date));
 
         CondolenceEvent event = condolenceEventRepository.save(CondolenceEvent.builder()
-                .freelancer(freelancer)
+                .worker(worker)
                 .reason(request.reason())
                 .occurredOn(request.occurredOn())
                 .build());
@@ -119,7 +119,7 @@ public class FreelanceLeaveService {
         List<LeaveUsage> usages = new ArrayList<>();
         for (LocalDate date : dates) {
             usages.add(usageRepository.save(LeaveUsage.builder()
-                    .freelancer(freelancer)
+                    .worker(worker)
                     .type(LeaveType.CONDOLENCE)
                     .usedOn(date)
                     .condolenceEvent(event)
@@ -131,11 +131,11 @@ public class FreelanceLeaveService {
 
     /** 이미 등록된 경조사에 하루를 더 붙인다 (나눠 쓰는 경우). 사유별 인정 일수를 넘기면 막는다. */
     @Transactional
-    public LeaveUsage addCondolenceDay(Long freelancerId, Long eventId, LocalDate usedOn) {
-        Freelancer freelancer = get(freelancerId);
+    public LeaveUsage addCondolenceDay(Long workerId, Long eventId, LocalDate usedOn) {
+        Worker worker = get(workerId);
         CondolenceEvent event = condolenceEventRepository.findById(eventId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 경조사입니다."));
-        if (!event.getFreelancer().getId().equals(freelancerId)) {
+        if (!event.getWorker().getId().equals(workerId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 경조사입니다.");
         }
         int used = usageRepository.countByCondolenceEventId(eventId);
@@ -143,10 +143,10 @@ public class FreelanceLeaveService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "%s 은(는) %d일까지 사용할 수 있습니다.".formatted(event.getReason().getLabel(), event.getReason().getDays()));
         }
-        validateUsableDay(freelancer, usedOn);
+        validateUsableDay(worker, usedOn);
 
         return usageRepository.save(LeaveUsage.builder()
-                .freelancer(freelancer)
+                .worker(worker)
                 .type(LeaveType.CONDOLENCE)
                 .usedOn(usedOn)
                 .condolenceEvent(event)
@@ -155,37 +155,37 @@ public class FreelanceLeaveService {
     }
 
     @Transactional(readOnly = true)
-    public List<CondolenceEvent> getCondolenceEvents(Long freelancerId) {
-        get(freelancerId);
-        return condolenceEventRepository.findByFreelancerIdOrderByOccurredOnDescIdDesc(freelancerId);
+    public List<CondolenceEvent> getCondolenceEvents(Long workerId) {
+        get(workerId);
+        return condolenceEventRepository.findByWorkerIdOrderByOccurredOnDescIdDesc(workerId);
     }
 
     // --- 조회 ---
 
     @Transactional(readOnly = true)
-    public LeaveBalanceDto balanceOf(Long freelancerId, int year) {
-        return balanceOf(get(freelancerId), year);
+    public LeaveBalanceDto balanceOf(Long workerId, int year) {
+        return balanceOf(get(workerId), year);
     }
 
     @Transactional(readOnly = true)
     public List<LeaveBalanceDto> balances(int year) {
-        return freelancerRepository.findAllByOrderByJoinedOnAscIdAsc().stream()
-                .map(freelancer -> balanceOf(freelancer, year))
+        return workerRepository.findByJoinedOnIsNotNullOrderByJoinedOnAscIdAsc().stream()
+                .map(worker -> balanceOf(worker, year))
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public LeaveHistoryDto historyOf(Long freelancerId, Integer year) {
-        get(freelancerId);
+    public LeaveHistoryDto historyOf(Long workerId, Integer year) {
+        get(workerId);
 
-        List<LeaveHistoryDto.GrantItem> grants = grantRepository.findByFreelancerIdOrderByGrantedOnAscIdAsc(freelancerId).stream()
+        List<LeaveHistoryDto.GrantItem> grants = grantRepository.findByWorkerIdOrderByGrantedOnAscIdAsc(workerId).stream()
                 .filter(grant -> year == null || grant.getGrantedOn().getYear() == year)
                 .map(grant -> new LeaveHistoryDto.GrantItem(grant.getId(), grant.getType(), grant.getGrantedOn(),
                         grant.getExpiresOn(), grant.getTargetMonth(), grant.getStatus(),
                         grant.getExpiryReason(), grant.getExpiredAt()))
                 .toList();
 
-        List<LeaveHistoryDto.UsageItem> usages = usageRepository.findByFreelancerIdOrderByUsedOnDescIdDesc(freelancerId).stream()
+        List<LeaveHistoryDto.UsageItem> usages = usageRepository.findByWorkerIdOrderByUsedOnDescIdDesc(workerId).stream()
                 .filter(usage -> year == null || usage.getUsedOn().getYear() == year)
                 .map(usage -> new LeaveHistoryDto.UsageItem(usage.getId(), usage.getType(), usage.getUsedOn(),
                         usage.getNote(),
@@ -196,17 +196,17 @@ public class FreelanceLeaveService {
         return new LeaveHistoryDto(grants, usages);
     }
 
-    private LeaveBalanceDto balanceOf(Freelancer freelancer, int year) {
-        List<LeaveGrant> grants = grantRepository.findByFreelancerIdOrderByGrantedOnAscIdAsc(freelancer.getId()).stream()
+    private LeaveBalanceDto balanceOf(Worker worker, int year) {
+        List<LeaveGrant> grants = grantRepository.findByWorkerIdOrderByGrantedOnAscIdAsc(worker.getId()).stream()
                 .filter(grant -> grant.getGrantedOn().getYear() == year)
                 .toList();
-        int condolenceUsed = (int) usageRepository.findByFreelancerIdAndUsedOnBetween(
-                        freelancer.getId(), LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31)).stream()
+        int condolenceUsed = (int) usageRepository.findByWorkerIdAndUsedOnBetween(
+                        worker.getId(), LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31)).stream()
                 .filter(usage -> usage.getType() == LeaveType.CONDOLENCE)
                 .count();
 
-        return new LeaveBalanceDto(freelancer.getId(), freelancer.getName(), freelancer.getJoinedOn(),
-                freelancer.getResignedOn(), year,
+        return new LeaveBalanceDto(worker.getId(), worker.getName(), worker.getEmployeeNo(), worker.getJoinedOn(),
+                worker.getResignedOn(), year,
                 balanceOf(grants, LeaveType.MONTHLY), balanceOf(grants, LeaveType.SUMMER), condolenceUsed);
     }
 
@@ -221,30 +221,30 @@ public class FreelanceLeaveService {
 
     // --- 공통 검증 ---
 
-    private Freelancer get(Long id) {
-        return freelancerRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 인원입니다."));
+    private Worker get(Long id) {
+        return workerRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작업자입니다."));
     }
 
-    private void validateUsableDay(Freelancer freelancer, LocalDate usedOn) {
-        if (!freelancer.isEmployedOn(usedOn)) {
+    private void validateUsableDay(Worker worker, LocalDate usedOn) {
+        if (!worker.isEmployedOn(usedOn)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "재직 기간이 아닌 날짜입니다.");
         }
         if (!calendar.isBusinessDay(usedOn, calendar.holidaysBetween(usedOn, usedOn))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "주말·휴일에는 휴가를 사용할 수 없습니다.");
         }
-        if (usageRepository.existsByFreelancerIdAndUsedOn(freelancer.getId(), usedOn)) {
+        if (usageRepository.existsByWorkerIdAndUsedOn(worker.getId(), usedOn)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 날짜에 이미 등록된 휴가가 있습니다.");
         }
-        if (absenceRepository.existsByFreelancerIdAndAbsentOn(freelancer.getId(), usedOn)) {
+        if (absenceRepository.existsByWorkerIdAndAbsentOn(worker.getId(), usedOn)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 날짜에 결근 기록이 있습니다. 결근을 먼저 취소해주세요.");
         }
     }
 
     /** 사용일에 쓸 수 있는 부여 건 중 가장 오래된 것 — 먼저 소멸할 건부터 소비한다. */
-    private LeaveGrant findConsumableGrant(Long freelancerId, LeaveType type, LocalDate usedOn) {
+    private LeaveGrant findConsumableGrant(Long workerId, LeaveType type, LocalDate usedOn) {
         List<LeaveGrant> available = grantRepository
-                .findByFreelancerIdAndTypeAndStatusOrderByGrantedOnAscIdAsc(freelancerId, type, GrantStatus.AVAILABLE);
+                .findByWorkerIdAndTypeAndStatusOrderByGrantedOnAscIdAsc(workerId, type, GrantStatus.AVAILABLE);
 
         return available.stream()
                 .filter(grant -> !grant.getGrantedOn().isAfter(usedOn) && !grant.getExpiresOn().isBefore(usedOn))

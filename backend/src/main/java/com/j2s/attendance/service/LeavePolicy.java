@@ -1,6 +1,6 @@
 package com.j2s.attendance.service;
 
-import com.j2s.attendance.entity.Freelancer;
+import com.j2s.attendance.entity.Worker;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 프리랜서 월차·여름휴가 부여 규칙. 날짜 계산만 하고 DB에는 손대지 않는다.
+ * 월차·여름휴가 부여 규칙. 날짜 계산만 하고 DB에는 손대지 않는다.
  *
  * <ul>
  *   <li>월차 — 전월 재직분에 대해 다음 달 1일에 1일. 월 중간 입사자는 입사한 달을 빼고
@@ -26,7 +26,7 @@ import java.util.Set;
  */
 @Component
 @RequiredArgsConstructor
-public class FreelanceLeavePolicy {
+public class LeavePolicy {
 
     private static final List<Month> QUARTER_FIRST_MONTHS =
             List.of(Month.JANUARY, Month.APRIL, Month.JULY, Month.OCTOBER);
@@ -44,8 +44,8 @@ public class FreelanceLeavePolicy {
     /**
      * 휴가 계산에 쓰는 입사일. 1일부터 입사일 전날까지가 모두 비영업일이면 그 달 1일로 당긴다.
      */
-    public LocalDate effectiveJoinedOn(Freelancer freelancer, Set<LocalDate> holidays) {
-        LocalDate joined = freelancer.getJoinedOn();
+    public LocalDate effectiveJoinedOn(Worker worker, Set<LocalDate> holidays) {
+        LocalDate joined = worker.getJoinedOn();
         LocalDate firstOfMonth = joined.withDayOfMonth(1);
         for (LocalDate d = firstOfMonth; d.isBefore(joined); d = d.plusDays(1)) {
             if (calendar.isBusinessDay(d, holidays)) {
@@ -59,8 +59,8 @@ public class FreelanceLeavePolicy {
      * asOf 까지 월차를 부여할 (대상월, 부여일) 목록. 입사월 제외와 퇴사 이후 중단까지 여기서 끝나므로
      * 부여 쪽에서 따로 걸러낼 조건이 없다. 퇴사일이 지난 뒤의 부여일은 빼므로 퇴사월분은 부여되지 않는다.
      */
-    public List<MonthlyGrant> monthlyGrantCandidates(Freelancer freelancer, LocalDate asOf, Set<LocalDate> holidays) {
-        LocalDate effectiveJoined = effectiveJoinedOn(freelancer, holidays);
+    public List<MonthlyGrant> monthlyGrantCandidates(Worker worker, LocalDate asOf, Set<LocalDate> holidays) {
+        LocalDate effectiveJoined = effectiveJoinedOn(worker, holidays);
         YearMonth firstTarget = YearMonth.from(effectiveJoined);
         if (effectiveJoined.getDayOfMonth() != 1) {
             firstTarget = firstTarget.plusMonths(1);
@@ -72,7 +72,7 @@ public class FreelanceLeavePolicy {
             if (grantedOn.isAfter(asOf)) {
                 break;
             }
-            if (freelancer.getResignedOn() != null && grantedOn.isAfter(freelancer.getResignedOn())) {
+            if (worker.getResignedOn() != null && grantedOn.isAfter(worker.getResignedOn())) {
                 break;
             }
             candidates.add(new MonthlyGrant(target, grantedOn));
@@ -81,8 +81,8 @@ public class FreelanceLeavePolicy {
     }
 
     /** asOf 까지 여름휴가를 부여해야 할 분기 첫날 목록 */
-    public List<LocalDate> summerGrantDates(Freelancer freelancer, LocalDate asOf, Set<LocalDate> holidays) {
-        LocalDate effectiveJoined = effectiveJoinedOn(freelancer, holidays);
+    public List<LocalDate> summerGrantDates(Worker worker, LocalDate asOf, Set<LocalDate> holidays) {
+        LocalDate effectiveJoined = effectiveJoinedOn(worker, holidays);
         List<LocalDate> dates = new ArrayList<>();
 
         for (int year = effectiveJoined.getYear(); year <= asOf.getYear(); year++) {
@@ -91,7 +91,7 @@ public class FreelanceLeavePolicy {
                 if (quarterStart.isBefore(effectiveJoined) || quarterStart.isAfter(asOf)) {
                     continue;
                 }
-                if (freelancer.getResignedOn() != null && quarterStart.isAfter(freelancer.getResignedOn())) {
+                if (worker.getResignedOn() != null && quarterStart.isAfter(worker.getResignedOn())) {
                     continue;
                 }
                 dates.add(quarterStart);
