@@ -10,15 +10,24 @@
  *   2. rules / cases / leaveTypes / condolenceReasons 가 비어 있지 않고 사례 형식이 맞는지
  *   3. 시행일이 application.yml 의 기본값과 같은지 (다르면 배포된 동작과 기준이 갈린다)
  *   4. 기준을 대조하는 테스트가 아직 있고 이 파일을 읽고 있는지 (테스트만 지우면 고정이 풀린다)
+ *   5. 관리자 화면이 쓰는 사본이 기준 파일과 같은지
+ *
+ * 5번이 필요한 이유: 프론트 컨테이너의 Docker 빌드 컨텍스트가 frontend-admin/ 이라 scripts/ 가
+ * 들어가지 않는다. 그래서 화면은 같은 내용의 사본을 import 하고, 어긋나면 여기서 막는다.
+ * 규칙을 고친 뒤에는 `node scripts/check-leave-rules.mjs --sync` 로 사본을 맞춘다.
  */
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SPEC = join(repoRoot, 'scripts', 'leave-rules.json');
 const YML = join(repoRoot, 'backend', 'src', 'main', 'resources', 'application.yml');
+/** 관리자 화면이 import 하는 사본 (Docker 빌드 컨텍스트 안에 있어야 한다) */
+const MIRROR = join(repoRoot, 'frontend-admin', 'src', 'services', 'leave-rules.generated.json');
+const SYNC = process.argv.includes('--sync');
+
 const SPEC_TEST = join(
   repoRoot, 'backend', 'src', 'test', 'java', 'com', 'j2s', 'attendance', 'service',
   'LeaveRulesSpecTest.java',
@@ -98,6 +107,18 @@ if (!existsSync(SPEC_TEST)) {
   fail('LeaveRulesSpecTest 가 없습니다 — 이 테스트가 있어야 기준이 코드와 대조됩니다.');
 } else if (!readFileSync(SPEC_TEST, 'utf8').includes('leave-rules.json')) {
   fail('LeaveRulesSpecTest 가 더 이상 scripts/leave-rules.json 을 읽지 않습니다.');
+}
+
+// 5. 화면이 쓰는 사본이 기준과 같은지
+const mirrorText = `${JSON.stringify(spec, null, 2)}
+`;
+if (SYNC) {
+  writeFileSync(MIRROR, mirrorText, 'utf8');
+  console.log('frontend-admin/src/services/leave-rules.generated.json 를 기준 파일에 맞췄습니다.');
+} else if (!existsSync(MIRROR)) {
+  fail('화면용 사본이 없습니다 — `node scripts/check-leave-rules.mjs --sync` 로 만들어주세요.');
+} else if (readFileSync(MIRROR, 'utf8') !== mirrorText) {
+  fail('화면용 사본이 기준 파일과 다릅니다 — `node scripts/check-leave-rules.mjs --sync` 로 맞춰주세요.');
 }
 
 // 결과
