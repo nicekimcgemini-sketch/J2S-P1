@@ -13,6 +13,9 @@ public interface LeaveGrantRepository extends JpaRepository<LeaveGrant, Long> {
     /** 같은 날짜 중복 부여 차단 — 부여 처리를 여러 번 실행해도 안전하게 만드는 검사 */
     boolean existsByFreelancerIdAndTypeAndGrantedOn(Long freelancerId, LeaveType type, LocalDate grantedOn);
 
+    java.util.Optional<LeaveGrant> findByFreelancerIdAndTypeAndGrantedOn(
+            Long freelancerId, LeaveType type, LocalDate grantedOn);
+
     /** 사용 시 소비할 부여 건을 오래된 것부터 (먼저 소멸할 것부터 쓰도록) */
     List<LeaveGrant> findByFreelancerIdAndTypeAndStatusOrderByGrantedOnAscIdAsc(
             Long freelancerId, LeaveType type, GrantStatus status);
