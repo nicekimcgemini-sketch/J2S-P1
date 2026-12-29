@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
-import { Activity, BarChart3, CalendarCheck, CalendarOff, Clock, LogOut, RotateCw, ShieldCheck, Smartphone } from 'lucide-react';
+import { Activity, BarChart3, CalendarCheck, CalendarOff, Clock, LogOut, RotateCw, ShieldCheck, Smartphone, Users } from 'lucide-react';
 import QrScreen from './pages/QrScreen';
 import CheckIn from './pages/CheckIn';
 import DeviceManagement from './pages/DeviceManagement';
 import AttendanceLogs from './pages/AttendanceLogs';
 import AttendanceSummary from './pages/AttendanceSummary';
 import Holidays from './pages/Holidays';
+import Freelancers from './pages/Freelancers';
+import FreelancerDetail from './pages/FreelancerDetail';
 import IpWhitelist from './pages/IpWhitelist';
 import Login from './pages/Login';
 import {
@@ -111,6 +113,7 @@ const navItems = [
   { to: '/admin/devices', label: '기기 관리', icon: Smartphone, section: '모니터링' },
   { to: '/admin/logs', label: '출퇴근 통계', icon: BarChart3, section: '모니터링' },
   { to: '/admin/summary', label: '근태 요약', icon: CalendarCheck, section: '모니터링' },
+  { to: '/admin/freelancers', label: '프리랜서 휴가', icon: Users, section: '휴가' },
   { to: '/admin/ip-whitelist', label: '허용 IP 관리', icon: ShieldCheck, section: '설정' },
   { to: '/admin/holidays', label: '공휴일 관리', icon: CalendarOff, section: '설정' },
 ] as const;
@@ -216,6 +219,8 @@ export default function App() {
           <Route path="logs" element={<AttendanceLogs />} />
           <Route path="summary" element={<AttendanceSummary />} />
           <Route path="holidays" element={<Holidays />} />
+          <Route path="freelancers" element={<Freelancers />} />
+          <Route path="freelancers/:id" element={<FreelancerDetail />} />
         </Route>
       </Routes>
     </BrowserRouter>
