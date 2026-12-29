@@ -15,14 +15,14 @@ import java.util.Set;
  * 프리랜서 월차·여름휴가 부여 규칙. 날짜 계산만 하고 DB에는 손대지 않는다.
  *
  * <ul>
- *   <li>월차 — 전월 만근 시 다음 달 1일에 1일. 만근은 그 달 영업일에 결근이 없는 것.
- *       월 중간 입사자는 입사한 달을 빼고 다음 달부터 만근을 본다. 12월 만근분은 다음 해 1월 1일에 부여된다.</li>
+ *   <li>월차 — 전월 재직분에 대해 다음 달 1일에 1일. 월 중간 입사자는 입사한 달을 빼고
+ *       다음 달부터 센다. 12월분은 다음 해 1월 1일에 부여된다.</li>
  *   <li>여름휴가 — 1/1·4/1·7/1·10/1 재직자에게 1일씩. 입사 후 처음 오는 분기 첫날부터.</li>
  *   <li>사용기한 — 둘 다 부여된 연도의 12월 31일. 퇴사일이 지나면 남은 건 소멸한다.</li>
  * </ul>
  *
  * <p>1일이 휴일이어서 그달 첫 영업일에 입사한 사람은 <b>1일 입사자로 본다</b>(운영 결정).
- * 그래서 입사한 달도 만근 대상이 되고, 그 분기 첫날의 여름휴가도 받는다.
+ * 그래서 입사한 달도 월차 대상이 되고, 그 분기 첫날의 여름휴가도 받는다.
  */
 @Component
 @RequiredArgsConstructor
@@ -33,7 +33,7 @@ public class FreelanceLeavePolicy {
 
     private final BusinessDayCalendar calendar;
 
-    /** 월차 1일이 만들어지는 자리 — 어느 달의 만근으로 어느 날 부여되는지 */
+    /** 월차 1일이 만들어지는 자리 — 어느 달의 재직분으로 어느 날 부여되는지 */
     public record MonthlyGrant(YearMonth targetMonth, LocalDate grantedOn) {}
 
     /** 사용기한: 부여된 연도의 12월 31일 */
@@ -56,27 +56,8 @@ public class FreelanceLeavePolicy {
     }
 
     /**
-     * targetMonth 가 만근인지. 그 달 영업일 중 결근이 하루라도 있으면 만근이 아니다.
-     * 휴가(월차·여름휴가·경조휴가) 사용일은 결근으로 등록되지 않으므로 만근을 깨지 않는다.
-     */
-    public boolean isFullAttendance(Freelancer freelancer, YearMonth targetMonth,
-                                    Set<LocalDate> absences, Set<LocalDate> holidays) {
-        LocalDate effectiveJoined = effectiveJoinedOn(freelancer, holidays);
-        YearMonth joinedMonth = YearMonth.from(effectiveJoined);
-
-        if (targetMonth.isBefore(joinedMonth)) {
-            return false;
-        }
-        // 월 중간 입사자의 입사월은 만근 대상이 아니다
-        if (targetMonth.equals(joinedMonth) && effectiveJoined.getDayOfMonth() != 1) {
-            return false;
-        }
-        return calendar.businessDaysOf(targetMonth, holidays).stream().noneMatch(absences::contains);
-    }
-
-    /**
-     * asOf 까지 월차 부여를 따져야 할 (대상월, 부여일) 목록. 만근 여부는 보지 않는다.
-     * 퇴사일이 지난 뒤의 부여일은 빼므로 퇴사월 만근분은 부여되지 않는다.
+     * asOf 까지 월차를 부여할 (대상월, 부여일) 목록. 입사월 제외와 퇴사 이후 중단까지 여기서 끝나므로
+     * 부여 쪽에서 따로 걸러낼 조건이 없다. 퇴사일이 지난 뒤의 부여일은 빼므로 퇴사월분은 부여되지 않는다.
      */
     public List<MonthlyGrant> monthlyGrantCandidates(Freelancer freelancer, LocalDate asOf, Set<LocalDate> holidays) {
         LocalDate effectiveJoined = effectiveJoinedOn(freelancer, holidays);

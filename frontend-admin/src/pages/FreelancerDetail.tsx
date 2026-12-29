@@ -242,7 +242,7 @@ export default function FreelancerDetail() {
           )}
         </form>
         <p className="mt-2.5 text-xs text-slate-500">
-          결근이 있으면 그 달은 만근이 아니므로 다음 달 1일 월차가 생기지 않습니다. 이미 부여된 미사용 월차는 결근을 등록할 때 회수됩니다.
+          결근은 기록으로만 남습니다 — 월차 부여에는 영향을 주지 않습니다(만근 조건 없음).
         </p>
       </Panel>
 
@@ -306,7 +306,7 @@ export default function FreelancerDetail() {
               <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 <th className="whitespace-nowrap px-3.5 py-2.5">부여일</th>
                 <th className="whitespace-nowrap px-3.5 py-2.5">종류</th>
-                <th className="whitespace-nowrap px-3.5 py-2.5">만근 대상월</th>
+                <th className="whitespace-nowrap px-3.5 py-2.5">대상월</th>
                 <th className="whitespace-nowrap px-3.5 py-2.5">사용기한</th>
                 <th className="whitespace-nowrap px-3.5 py-2.5">상태</th>
               </tr>

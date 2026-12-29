@@ -137,7 +137,7 @@ export default function Freelancers() {
           </Button>
         </form>
         <p className="mt-2.5 text-xs text-slate-500">
-          퇴사일은 비워 두면 재직 중으로 봅니다. 월 중간 입사자는 입사한 달을 빼고 다음 달 만근부터 월차가 생기고,
+          퇴사일은 비워 두면 재직 중으로 봅니다. 월 중간 입사자는 입사한 달을 빼고 다음 달부터 월차가 생기고,
           1일이 휴일이라 그달 첫 영업일에 입사한 경우에는 1일 입사자로 봅니다.
         </p>
       </Panel>
@@ -151,7 +151,7 @@ export default function Freelancers() {
           </Button>
         </div>
         <p className="mt-2.5 text-xs text-slate-500">
-          기준일까지의 월차(전월 만근분)와 여름휴가(1/1·4/1·7/1·10/1 재직분)를 부여하고, 사용기한이 지났거나
+          기준일까지의 월차(전월 재직분)와 여름휴가(1/1·4/1·7/1·10/1 재직분)를 부여하고, 사용기한이 지났거나
           퇴사일이 지난 미사용분을 소멸 처리합니다. 같은 날짜로 여러 번 실행해도 중복 부여되지 않습니다.
           <strong className="font-semibold text-slate-700">시행일은 2027-01-01</strong> 이라 그 이전 날짜로는 부여되지 않습니다.
         </p>

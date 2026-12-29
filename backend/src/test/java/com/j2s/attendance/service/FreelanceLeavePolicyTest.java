@@ -14,13 +14,13 @@ import static org.mockito.Mockito.mock;
 
 /**
  * 월차·여름휴가 부여 날짜 규칙을 고정한다. 휴일 집합을 인자로 받는 메서드만 쓰므로 DB 는 타지 않는다.
+ * 월차에 만근(결근) 조건은 없다 — 전월 재직분이면 부여된다.
  *
  * <p>2027-01-01 금, 01-02 토, 01-03 일, 01-04 월 / 2027-03-10 수 / 2027-04-01 목.
  */
 class FreelanceLeavePolicyTest {
 
     private static final Set<LocalDate> NO_HOLIDAYS = Set.of();
-    private static final Set<LocalDate> NO_ABSENCE = Set.of();
 
     private final BusinessDayCalendar calendar = new BusinessDayCalendar(
             mock(HolidayRepository.class), new WorkHourPolicy("09:00", "18:00", "19:00", "12:00", "13:00"));
@@ -78,40 +78,6 @@ class FreelanceLeavePolicyTest {
                 .containsExactly(LocalDate.parse("2027-05-01"));
     }
 
-    // --- 테스트 케이스 3·4: 만근 판정 ---
-
-    @Test
-    void 결근이_있는_달은_만근이_아니다() {
-        Freelancer freelancer = joined("2027-03-10");
-        Set<LocalDate> absences = Set.of(LocalDate.parse("2027-06-15"));
-
-        assertThat(policy.isFullAttendance(freelancer, YearMonth.of(2027, 6), absences, NO_HOLIDAYS)).isFalse();
-    }
-
-    @Test
-    void 영업일이_아닌_날의_결근은_만근을_깨지_않는다() {
-        Freelancer freelancer = joined("2027-03-10");
-        Set<LocalDate> absences = Set.of(LocalDate.parse("2027-06-19"));   // 토요일
-
-        assertThat(policy.isFullAttendance(freelancer, YearMonth.of(2027, 6), absences, NO_HOLIDAYS)).isTrue();
-    }
-
-    @Test
-    void 휴가를_쓴_달도_결근이_없으면_만근이다() {
-        // 휴가 사용일은 결근으로 등록되지 않으므로 결근 집합이 비어 있다
-        assertThat(policy.isFullAttendance(joined("2027-03-10"), YearMonth.of(2027, 6), NO_ABSENCE, NO_HOLIDAYS)).isTrue();
-    }
-
-    @Test
-    void 입사월은_월중간_입사면_만근으로_보지_않는다() {
-        assertThat(policy.isFullAttendance(joined("2027-03-10"), YearMonth.of(2027, 3), NO_ABSENCE, NO_HOLIDAYS)).isFalse();
-    }
-
-    @Test
-    void 입사_이전_달은_만근으로_보지_않는다() {
-        assertThat(policy.isFullAttendance(joined("2027-03-10"), YearMonth.of(2027, 2), NO_ABSENCE, NO_HOLIDAYS)).isFalse();
-    }
-
     // --- 1일이 휴일이라 첫 영업일에 입사한 경우 ---
 
     @Test
@@ -123,13 +89,14 @@ class FreelanceLeavePolicyTest {
     }
 
     @Test
-    void _1일_입사자로_보면_그_분기_첫날_여름휴가와_입사월_만근이_인정된다() {
+    void _1일_입사자로_보면_그_분기_첫날_여름휴가를_받고_입사월도_월차_대상이_된다() {
         Set<LocalDate> holidays = Set.of(LocalDate.parse("2027-01-01"));
         Freelancer freelancer = joined("2027-01-04");
 
         assertThat(policy.summerGrantDates(freelancer, LocalDate.parse("2027-01-04"), holidays))
                 .containsExactly(LocalDate.parse("2027-01-01"));
-        assertThat(policy.isFullAttendance(freelancer, YearMonth.of(2027, 1), NO_ABSENCE, holidays)).isTrue();
+        assertThat(policy.monthlyGrantCandidates(freelancer, LocalDate.parse("2027-02-01"), holidays))
+                .containsExactly(new FreelanceLeavePolicy.MonthlyGrant(YearMonth.of(2027, 1), LocalDate.parse("2027-02-01")));
     }
 
     @Test

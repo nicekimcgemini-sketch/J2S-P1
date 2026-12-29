@@ -3,9 +3,6 @@ package com.j2s.attendance.service;
 import com.j2s.attendance.dto.AbsenceRequestDto;
 import com.j2s.attendance.dto.FreelancerRequestDto;
 import com.j2s.attendance.entity.Freelancer;
-import com.j2s.attendance.entity.GrantStatus;
-import com.j2s.attendance.entity.LeaveGrant;
-import com.j2s.attendance.entity.LeaveType;
 import com.j2s.attendance.repository.AbsenceRepository;
 import com.j2s.attendance.repository.CondolenceEventRepository;
 import com.j2s.attendance.repository.FreelancerRepository;
@@ -28,12 +25,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 인원 등록과 결근 등록 규칙. 2027-06-15 는 화요일, 2027-06-19 는 토요일.
+ * 인원 등록과 결근 등록 규칙. 결근은 기록으로만 남고 월차 부여에는 영향을 주지 않는다.
+ * 2027-06-15 는 화요일, 2027-06-19 는 토요일.
  */
 @ExtendWith(MockitoExtension.class)
 class FreelancerServiceTest {
@@ -104,8 +102,6 @@ class FreelancerServiceTest {
         Freelancer freelancer = existing();
         when(absenceRepository.existsByFreelancerIdAndAbsentOn(1L, LocalDate.parse("2027-06-15"))).thenReturn(false);
         when(usageRepository.existsByFreelancerIdAndUsedOn(1L, LocalDate.parse("2027-06-15"))).thenReturn(false);
-        when(grantRepository.findByFreelancerIdAndTypeAndGrantedOn(1L, LeaveType.MONTHLY, LocalDate.parse("2027-07-01")))
-                .thenReturn(Optional.empty());
 
         assertThat(service.addAbsence(1L, new AbsenceRequestDto(LocalDate.parse("2027-06-15"), "무단")).getAbsentOn())
                 .isEqualTo(LocalDate.parse("2027-06-15"));
@@ -156,38 +152,15 @@ class FreelancerServiceTest {
     }
 
     @Test
-    void 결근을_등록하면_그_달_만근으로_받은_미사용_월차를_회수한다() {
-        Freelancer freelancer = existing();
+    void 결근을_등록해도_이미_부여된_월차는_그대로_둔다() {
+        existing();
         when(absenceRepository.existsByFreelancerIdAndAbsentOn(any(), any())).thenReturn(false);
         when(usageRepository.existsByFreelancerIdAndUsedOn(any(), any())).thenReturn(false);
-        LeaveGrant granted = LeaveGrant.builder().id(10L).freelancer(freelancer).type(LeaveType.MONTHLY)
-                .grantedOn(LocalDate.parse("2027-07-01")).expiresOn(LocalDate.parse("2027-12-31"))
-                .status(GrantStatus.AVAILABLE).build();
-        when(grantRepository.findByFreelancerIdAndTypeAndGrantedOn(1L, LeaveType.MONTHLY, LocalDate.parse("2027-07-01")))
-                .thenReturn(Optional.of(granted));
 
         service.addAbsence(1L, new AbsenceRequestDto(LocalDate.parse("2027-06-15"), null));
 
-        verify(grantRepository).delete(granted);
-    }
-
-    @Test
-    void 그_달_월차를_이미_썼으면_결근을_등록할_수_없다() {
-        Freelancer freelancer = existing();
-        when(absenceRepository.existsByFreelancerIdAndAbsentOn(any(), any())).thenReturn(false);
-        when(usageRepository.existsByFreelancerIdAndUsedOn(any(), any())).thenReturn(false);
-        LeaveGrant used = LeaveGrant.builder().id(10L).freelancer(freelancer).type(LeaveType.MONTHLY)
-                .grantedOn(LocalDate.parse("2027-07-01")).expiresOn(LocalDate.parse("2027-12-31"))
-                .status(GrantStatus.USED).build();
-        when(grantRepository.findByFreelancerIdAndTypeAndGrantedOn(1L, LeaveType.MONTHLY, LocalDate.parse("2027-07-01")))
-                .thenReturn(Optional.of(used));
-        AbsenceRequestDto request = new AbsenceRequestDto(LocalDate.parse("2027-06-15"), null);
-
-        assertThatThrownBy(() -> service.addAbsence(1L, request))
-                .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("이미 사용했습니다");
-        verify(grantRepository, never()).delete(any());
-        verify(absenceRepository, never()).save(any());
+        // 만근 조건을 두지 않으므로 결근은 부여에 손대지 않는다
+        verifyNoInteractions(grantRepository);
     }
 
     // --- 삭제 ---

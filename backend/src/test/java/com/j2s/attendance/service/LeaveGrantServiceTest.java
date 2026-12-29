@@ -2,7 +2,6 @@ package com.j2s.attendance.service;
 
 import com.j2s.attendance.dto.LeaveGrantRunDto;
 import com.j2s.attendance.entity.*;
-import com.j2s.attendance.repository.AbsenceRepository;
 import com.j2s.attendance.repository.FreelancerRepository;
 import com.j2s.attendance.repository.HolidayRepository;
 import com.j2s.attendance.repository.LeaveGrantRepository;
@@ -28,14 +27,13 @@ import static org.mockito.Mockito.when;
 
 /**
  * 요구사항의 테스트 케이스를 부여 엔진 수준에서 고정한다.
- * 결근·휴가 사용이 없는 상태가 기본이고, 필요한 테스트에서만 결근을 넣는다.
+ * 월차에 만근(결근) 조건은 두지 않으므로 부여는 재직 기간과 시행일만 따진다.
  */
 @ExtendWith(MockitoExtension.class)
 class LeaveGrantServiceTest {
 
     @Mock private FreelancerRepository freelancerRepository;
     @Mock private LeaveGrantRepository grantRepository;
-    @Mock private AbsenceRepository absenceRepository;
     @Mock private HolidayRepository holidayRepository;
 
     private LeaveGrantService service;
@@ -45,7 +43,6 @@ class LeaveGrantServiceTest {
         service = newService("");
 
         lenient().when(holidayRepository.findAll()).thenReturn(List.of());
-        lenient().when(absenceRepository.findByFreelancerIdOrderByAbsentOnDesc(any())).thenReturn(List.of());
         lenient().when(grantRepository.existsByFreelancerIdAndTypeAndGrantedOn(any(), any(), any())).thenReturn(false);
         lenient().when(grantRepository.findByStatusAndExpiresOnBefore(any(), any())).thenReturn(List.of());
         lenient().when(grantRepository.findByStatusAndFreelancer_ResignedOnBefore(any(), any())).thenReturn(List.of());
@@ -54,7 +51,7 @@ class LeaveGrantServiceTest {
     private LeaveGrantService newService(String effectiveFrom) {
         BusinessDayCalendar calendar = new BusinessDayCalendar(
                 holidayRepository, new WorkHourPolicy("09:00", "18:00", "19:00", "12:00", "13:00"));
-        return new LeaveGrantService(freelancerRepository, grantRepository, absenceRepository,
+        return new LeaveGrantService(freelancerRepository, grantRepository,
                 calendar, new FreelanceLeavePolicy(calendar), effectiveFrom);
     }
 
@@ -62,11 +59,6 @@ class LeaveGrantServiceTest {
         Freelancer freelancer = Freelancer.builder().id(id).name("홍길동").joinedOn(LocalDate.parse(joinedOn)).build();
         when(freelancerRepository.findAllByOrderByJoinedOnAscIdAsc()).thenReturn(List.of(freelancer));
         return freelancer;
-    }
-
-    private void absentOn(Freelancer freelancer, String date) {
-        when(absenceRepository.findByFreelancerIdOrderByAbsentOnDesc(freelancer.getId())).thenReturn(
-                List.of(Absence.builder().freelancer(freelancer).absentOn(LocalDate.parse(date)).build()));
     }
 
     /** 2028-01-01 부여만 남고 2027년 부여분은 이미 처리된 상태로 둔다 */
@@ -129,25 +121,25 @@ class LeaveGrantServiceTest {
     // --- 테스트 케이스 3 ---
 
     @Test
-    void 케이스3_6월에_결근하면_7월1일_월차는_안_나오고_여름휴가는_정상_부여된다() {
-        Freelancer freelancer = freelancer(1L, "2027-03-10");
-        absentOn(freelancer, "2027-06-15");
+    void 케이스3_6월에_결근해도_7월1일_월차와_여름휴가가_모두_부여된다() {
+        // 만근 조건을 두지 않기로 해서 결근은 월차 부여에 영향을 주지 않는다
+        freelancer(1L, "2027-03-10");
 
         LeaveGrantRunDto result = service.run(LocalDate.parse("2027-07-01"));
 
-        assertThat(result.monthlyGranted()).isEqualTo(2);     // 5/1, 6/1 만 부여
+        assertThat(result.monthlyGranted()).isEqualTo(3);     // 5/1, 6/1, 7/1
         assertThat(result.summerGranted()).isEqualTo(2);      // 4/1, 7/1
         assertThat(savedGrants())
                 .filteredOn(grant -> grant.getType() == LeaveType.MONTHLY)
                 .extracting(LeaveGrant::getGrantedOn)
-                .doesNotContain(LocalDate.parse("2027-07-01"));
+                .contains(LocalDate.parse("2027-07-01"));
     }
 
     // --- 테스트 케이스 4 ---
 
     @Test
-    void 케이스4_6월에_휴가만_쓰고_결근이_없으면_7월1일_월차가_정상_발생한다() {
-        freelancer(1L, "2027-03-10");   // 휴가 사용일은 결근으로 등록되지 않는다
+    void 케이스4_6월에_휴가를_써도_7월1일_월차가_정상_발생한다() {
+        freelancer(1L, "2027-03-10");   // 휴가 사용은 부여에 영향을 주지 않는다
 
         LeaveGrantRunDto result = service.run(LocalDate.parse("2027-07-01"));
 
@@ -185,7 +177,7 @@ class LeaveGrantServiceTest {
     }
 
     @Test
-    void _12월_만근분은_다음해_1월1일에_부여되고_사용기한도_다음해_12월31일이다() {
+    void _12월_재직분은_다음해_1월1일에_부여되고_사용기한도_다음해_12월31일이다() {
         freelancer(1L, "2027-03-10");
         onlyNewYearGrantsMissing();
 

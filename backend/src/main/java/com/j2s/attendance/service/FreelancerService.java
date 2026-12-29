@@ -4,9 +4,6 @@ import com.j2s.attendance.dto.AbsenceRequestDto;
 import com.j2s.attendance.dto.FreelancerRequestDto;
 import com.j2s.attendance.entity.Absence;
 import com.j2s.attendance.entity.Freelancer;
-import com.j2s.attendance.entity.GrantStatus;
-import com.j2s.attendance.entity.LeaveGrant;
-import com.j2s.attendance.entity.LeaveType;
 import com.j2s.attendance.repository.AbsenceRepository;
 import com.j2s.attendance.repository.CondolenceEventRepository;
 import com.j2s.attendance.repository.FreelancerRepository;
@@ -19,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.util.List;
 
 /** 프리랜서 인원과 결근 관리. */
@@ -90,10 +86,7 @@ public class FreelancerService {
         return absenceRepository.findByFreelancerIdOrderByAbsentOnDesc(freelancerId);
     }
 
-    /**
-     * 결근 1일 등록. 결근이 생기면 그 달은 만근이 아니므로, 이미 부여된 해당 월 월차가 남아 있으면 회수한다.
-     * 이미 쓴 월차가 있으면 사용을 먼저 취소하도록 막는다.
-     */
+    /** 결근 1일 등록. 월차 부여에는 영향을 주지 않고 기록으로만 남는다. */
     @Transactional
     public Absence addAbsence(Long freelancerId, AbsenceRequestDto request) {
         Freelancer freelancer = get(freelancerId);
@@ -111,8 +104,6 @@ public class FreelancerService {
         if (usageRepository.existsByFreelancerIdAndUsedOn(freelancerId, absentOn)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 날짜에 휴가 사용 기록이 있습니다. 휴가 사용을 먼저 취소해주세요.");
         }
-        revokeMonthlyGrantOf(freelancerId, absentOn);
-
         return absenceRepository.save(Absence.builder()
                 .freelancer(freelancer)
                 .absentOn(absentOn)
@@ -120,27 +111,11 @@ public class FreelancerService {
                 .build());
     }
 
-    /** 결근을 지워 다시 만근이 되면, 다음 부여 처리에서 그 달 월차가 부여된다. */
     @Transactional
     public void removeAbsence(Long freelancerId, LocalDate absentOn) {
         get(freelancerId);
         Absence absence = absenceRepository.findByFreelancerIdAndAbsentOn(freelancerId, absentOn)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "등록되지 않은 결근일입니다."));
         absenceRepository.delete(absence);
-    }
-
-    private void revokeMonthlyGrantOf(Long freelancerId, LocalDate absentOn) {
-        LocalDate grantedOn = YearMonth.from(absentOn).plusMonths(1).atDay(1);
-        LeaveGrant grant = grantRepository
-                .findByFreelancerIdAndTypeAndGrantedOn(freelancerId, LeaveType.MONTHLY, grantedOn)
-                .orElse(null);
-        if (grant == null) {
-            return;
-        }
-        if (grant.getStatus() == GrantStatus.USED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "이 달 만근으로 받은 월차를 이미 사용했습니다. 휴가 사용을 먼저 취소해주세요.");
-        }
-        grantRepository.delete(grant);
     }
 }

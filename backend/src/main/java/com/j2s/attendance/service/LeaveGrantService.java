@@ -2,7 +2,6 @@ package com.j2s.attendance.service;
 
 import com.j2s.attendance.dto.LeaveGrantRunDto;
 import com.j2s.attendance.entity.*;
-import com.j2s.attendance.repository.AbsenceRepository;
 import com.j2s.attendance.repository.FreelancerRepository;
 import com.j2s.attendance.repository.LeaveGrantRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,13 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
- * 월차·여름휴가의 부여와 소멸을 한 번에 처리한다.
+ * 월차·여름휴가의 부여와 소멸을 한 번에 처리한다. 월차는 전월 재직분에 대해 부여하며
+ * 결근은 보지 않는다 (만근 조건 없음 — 결근 기록은 참고용으로만 남는다).
  *
  * <p>스케줄러 없이 관리자가 실행하는 구조라 <b>멱등</b>해야 한다. 부여는
  * (freelancer, type, grantedOn) 유니크 제약과 사전 검사로 중복을 막고, 소멸은 미사용 건만
@@ -31,7 +29,6 @@ public class LeaveGrantService {
 
     private final FreelancerRepository freelancerRepository;
     private final LeaveGrantRepository grantRepository;
-    private final AbsenceRepository absenceRepository;
     private final BusinessDayCalendar calendar;
     private final FreelanceLeavePolicy policy;
 
@@ -40,13 +37,11 @@ public class LeaveGrantService {
 
     public LeaveGrantService(FreelancerRepository freelancerRepository,
                              LeaveGrantRepository grantRepository,
-                             AbsenceRepository absenceRepository,
                              BusinessDayCalendar calendar,
                              FreelanceLeavePolicy policy,
                              @Value("${app.freelance-leave.effective-from:}") String effectiveFrom) {
         this.freelancerRepository = freelancerRepository;
         this.grantRepository = grantRepository;
-        this.absenceRepository = absenceRepository;
         this.calendar = calendar;
         this.policy = policy;
         this.effectiveFrom = (effectiveFrom == null || effectiveFrom.isBlank())
@@ -62,12 +57,9 @@ public class LeaveGrantService {
         int summerGranted = 0;
 
         for (Freelancer freelancer : freelancerRepository.findAllByOrderByJoinedOnAscIdAsc()) {
-            Set<LocalDate> absences = absenceDatesOf(freelancer);
-
             for (FreelanceLeavePolicy.MonthlyGrant candidate : policy.monthlyGrantCandidates(freelancer, asOf, holidays)) {
                 if (isBeforeEffectiveFrom(candidate.grantedOn())
-                        || alreadyGranted(freelancer, LeaveType.MONTHLY, candidate.grantedOn())
-                        || !policy.isFullAttendance(freelancer, candidate.targetMonth(), absences, holidays)) {
+                        || alreadyGranted(freelancer, LeaveType.MONTHLY, candidate.grantedOn())) {
                     continue;
                 }
                 grantRepository.save(newGrant(freelancer, LeaveType.MONTHLY, candidate.grantedOn(),
@@ -93,12 +85,6 @@ public class LeaveGrantService {
                 ExpiryReason.RESIGNED, now);
 
         return new LeaveGrantRunDto(asOf, monthlyGranted, summerGranted, expiredByYearEnd, expiredByResignation);
-    }
-
-    private Set<LocalDate> absenceDatesOf(Freelancer freelancer) {
-        return absenceRepository.findByFreelancerIdOrderByAbsentOnDesc(freelancer.getId()).stream()
-                .map(Absence::getAbsentOn)
-                .collect(Collectors.toCollection(HashSet::new));
     }
 
     private boolean isBeforeEffectiveFrom(LocalDate grantedOn) {
