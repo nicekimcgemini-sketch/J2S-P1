@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
-import { Activity, BarChart3, CalendarCheck, CalendarOff, Clock, LogOut, RotateCw, ShieldCheck, Smartphone, Users } from 'lucide-react';
+import { Activity, BarChart3, CalendarCheck, CalendarHeart, CalendarOff, Clock, LogOut, RotateCw, ShieldCheck, Users } from 'lucide-react';
 import KioskHome from './pages/KioskHome';
 import LeaveKiosk from './pages/LeaveKiosk';
 import QrScreen from './pages/QrScreen';
 import CheckIn from './pages/CheckIn';
-import DeviceManagement from './pages/DeviceManagement';
+import EmployeeManagement from './pages/EmployeeManagement';
+import EmployeeDetail from './pages/EmployeeDetail';
 import AttendanceLogs from './pages/AttendanceLogs';
 import AttendanceSummary from './pages/AttendanceSummary';
 import Holidays from './pages/Holidays';
 import LeaveManagement from './pages/LeaveManagement';
-import LeaveMemberDetail from './pages/LeaveMemberDetail';
 import IpWhitelist from './pages/IpWhitelist';
 import Login from './pages/Login';
 import {
@@ -112,10 +112,10 @@ function Clock24() {
 }
 
 const navItems = [
-  { to: '/admin/devices', label: '기기 관리', icon: Smartphone, section: '모니터링' },
+  { to: '/admin/employees', label: '직원관리', icon: Users, section: '모니터링' },
   { to: '/admin/logs', label: '출퇴근 통계', icon: BarChart3, section: '모니터링' },
   { to: '/admin/summary', label: '근태 요약', icon: CalendarCheck, section: '모니터링' },
-  { to: '/admin/leaves', label: '휴가관리', icon: Users, section: '휴가' },
+  { to: '/admin/leaves', label: '휴가관리', icon: CalendarHeart, section: '휴가' },
   { to: '/admin/ip-whitelist', label: '허용 IP 관리', icon: ShieldCheck, section: '설정' },
   { to: '/admin/holidays', label: '공휴일 관리', icon: CalendarOff, section: '설정' },
 ] as const;
@@ -217,14 +217,16 @@ export default function App() {
 
         <Route path="/admin/login" element={<Login />} />
         <Route path="/admin" element={<RequireAdmin />}>
-          <Route index element={<Navigate to="/admin/devices" replace />} />
-          <Route path="devices" element={<DeviceManagement />} />
+          <Route index element={<Navigate to="/admin/employees" replace />} />
+          <Route path="employees" element={<EmployeeManagement />} />
+          <Route path="employees/:id" element={<EmployeeDetail />} />
+          {/* 예전 주소로 저장해 둔 즐겨찾기용 */}
+          <Route path="devices" element={<Navigate to="/admin/employees" replace />} />
           <Route path="ip-whitelist" element={<IpWhitelist />} />
           <Route path="logs" element={<AttendanceLogs />} />
           <Route path="summary" element={<AttendanceSummary />} />
           <Route path="holidays" element={<Holidays />} />
           <Route path="leaves" element={<LeaveManagement />} />
-          <Route path="leaves/:id" element={<LeaveMemberDetail />} />
         </Route>
       </Routes>
     </BrowserRouter>

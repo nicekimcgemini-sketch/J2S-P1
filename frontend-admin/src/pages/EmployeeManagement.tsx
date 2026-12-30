@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ShieldOff, Trash2 } from 'lucide-react';
-import { deviceApi, Device } from '../services/api';
+import { Link } from 'react-router-dom';
+import { Check, ChevronRight, ShieldOff, Trash2 } from 'lucide-react';
+import { deviceApi, Device, leaveApi, LeaveMember } from '../services/api';
 import { AlertBanner, Button, LoadingRow, PageHeader, StatusPill } from '../components/dashboard';
 
 const STATUS_LABEL: Record<string, string> = {
@@ -15,8 +16,31 @@ const STATUS_TONE: Record<string, 'ok' | 'warn' | 'crit'> = {
   REVOKED: 'crit',
 };
 
-export default function DeviceManagement() {
+function EmployeeLink({ id, name, employeeNo }: { id: number; name: string; employeeNo: string }) {
+  return (
+    <Link to={`/admin/employees/${id}`} className="group inline-flex flex-col">
+      <span className="font-medium text-slate-800 group-hover:text-brand-700 group-hover:underline">{name}</span>
+      <span className="font-mono text-[11.5px] text-slate-500">{employeeNo}</span>
+    </Link>
+  );
+}
+
+function DetailLink({ id }: { id: number }) {
+  return (
+    <Link
+      to={`/admin/employees/${id}`}
+      title="직원 상세"
+      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand-600"
+    >
+      <ChevronRight className="h-4 w-4" />
+    </Link>
+  );
+}
+
+/** 직원 목록과 휴대폰 기기 승인. 기기 한 대가 한 행이고, 기기가 없는 직원은 아래에 따로 이어 붙인다 */
+export default function EmployeeManagement() {
   const [allDevices, setAllDevices] = useState<Device[]>([]);
+  const [members, setMembers] = useState<LeaveMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'ALL' | 'PENDING'>('ALL');
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -25,10 +49,16 @@ export default function DeviceManagement() {
 
   const load = async () => {
     setLoading(true);
-    const data = await deviceApi.getAll();
-    setAllDevices(data);
-    setSelected(new Set());
-    setLoading(false);
+    try {
+      const [data, memberList] = await Promise.all([deviceApi.getAll(), leaveApi.getMembers()]);
+      setAllDevices(data);
+      setMembers(memberList);
+      setSelected(new Set());
+    } catch (err: any) {
+      setError(err?.response?.data?.message || '조회에 실패했습니다.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { load(); }, []);
@@ -41,6 +71,12 @@ export default function DeviceManagement() {
   }), [allDevices]);
 
   const devices = filter === 'PENDING' ? allDevices.filter(d => d.status === 'PENDING') : allDevices;
+
+  const withoutDevice = useMemo(() => {
+    const owners = new Set(allDevices.map(d => d.worker.id));
+    return members.filter(m => !owners.has(m.id));
+  }, [allDevices, members]);
+  const deviceless = filter === 'ALL' ? withoutDevice : [];
 
   const applyStatus = async (ids: number[], status: 'APPROVED' | 'REVOKED') => {
     setWorking(true);
@@ -56,7 +92,7 @@ export default function DeviceManagement() {
   };
 
   const applyDelete = async (ids: number[]) => {
-    if (!confirm(`${ids.length}건을 삭제할까요? 되돌릴 수 없습니다.`)) return;
+    if (!confirm(`기기 ${ids.length}대를 삭제할까요? 되돌릴 수 없습니다.`)) return;
     setWorking(true);
     setError('');
     try {
@@ -84,8 +120,8 @@ export default function DeviceManagement() {
   return (
     <div className="flex flex-1 flex-col gap-5 p-7">
       <PageHeader
-        title="기기 관리"
-        sub={`전체 ${counts.total}대 · 승인 ${counts.approved} · 대기 ${counts.pending} · 회수 ${counts.revoked}`}
+        title="직원관리"
+        sub={`직원 ${members.length}명 · 기기 ${counts.total}대 · 승인 ${counts.approved} · 대기 ${counts.pending} · 회수 ${counts.revoked}`}
       />
 
       {error && <AlertBanner>{error}</AlertBanner>}
@@ -94,7 +130,7 @@ export default function DeviceManagement() {
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
           <div className="flex items-center gap-5">
             {([
-              { key: 'ALL' as const, label: '전체', count: counts.total },
+              { key: 'ALL' as const, label: '전체', count: counts.total + withoutDevice.length },
               { key: 'PENDING' as const, label: '승인 대기', count: counts.pending },
             ]).map(f => (
               <button
@@ -145,7 +181,7 @@ export default function DeviceManagement() {
                       className="accent-brand-500"
                     />
                   </th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">작업자</th>
+                  <th className="whitespace-nowrap px-3.5 py-2.5">직원</th>
                   <th className="whitespace-nowrap px-3.5 py-2.5">기기</th>
                   <th className="whitespace-nowrap px-3.5 py-2.5">상태</th>
                   <th className="whitespace-nowrap px-3.5 py-2.5">등록일</th>
@@ -164,10 +200,7 @@ export default function DeviceManagement() {
                       />
                     </td>
                     <td className="px-3.5 py-3">
-                      <div className="flex flex-col">
-                        <span className="font-medium text-slate-800">{d.worker.name}</span>
-                        <span className="font-mono text-[11.5px] text-slate-400">{d.worker.employeeNo}</span>
-                      </div>
+                      <EmployeeLink {...d.worker} />
                     </td>
                     <td className="px-3.5 py-3">
                       <div className="flex flex-col">
@@ -211,13 +244,22 @@ export default function DeviceManagement() {
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
+                        <DetailLink id={d.worker.id} />
                       </div>
                     </td>
                   </tr>
                 ))}
-                {devices.length === 0 && (
+                {deviceless.map(m => (
+                  <tr key={`worker-${m.id}`} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/80">
+                    <td className="px-5 py-3" />
+                    <td className="px-3.5 py-3"><EmployeeLink {...m} /></td>
+                    <td className="px-3.5 py-3 text-slate-500" colSpan={3}>등록된 기기 없음</td>
+                    <td className="px-3.5 py-3"><div className="flex justify-end"><DetailLink id={m.id} /></div></td>
+                  </tr>
+                ))}
+                {devices.length + deviceless.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-6 py-10 text-center text-sm text-slate-400">등록된 기기 없음</td>
+                    <td colSpan={6} className="px-6 py-10 text-center text-sm text-slate-500">{filter === 'PENDING' ? '승인을 기다리는 기기 없음' : '등록된 직원 없음'}</td>
                   </tr>
                 )}
               </tbody>

@@ -39,7 +39,8 @@ function BalanceCard({ title, detail }: { title: string; detail: LeaveBalance['m
   );
 }
 
-export default function LeaveMemberDetail() {
+/** 직원 상세 — 휴가 사용·결근·PIN·재직 정보 */
+export default function EmployeeDetail() {
   const { id } = useParams();
   const workerId = Number(id);
   const [year, setYear] = useState(new Date().getFullYear());
@@ -58,6 +59,7 @@ export default function LeaveMemberDetail() {
   const [reason, setReason] = useState<CondolenceReason>('PARENT_DEATH');
   const [occurredOn, setOccurredOn] = useState('');
   const [startOn, setStartOn] = useState('');
+  const [joinedOn, setJoinedOn] = useState('');
   const [resignedOn, setResignedOn] = useState('');
 
   const load = useCallback(async () => {
@@ -70,6 +72,7 @@ export default function LeaveMemberDetail() {
         leaveApi.getAbsences(workerId),
       ]);
       setMember(person);
+      setJoinedOn(person.joinedOn ?? '');
       setResignedOn(person.resignedOn ?? '');
       setBalance(bal);
       setHistory(hist);
@@ -123,13 +126,8 @@ export default function LeaveMemberDetail() {
     }
   };
 
-  const handleResignedOn = async () => {
-    if (!member?.joinedOn) return;
-    await run(
-      () => leaveApi.setProfile(workerId, member.joinedOn as string, resignedOn || null),
-      '퇴사일 저장에 실패했습니다.',
-    );
-  };
+  const handleProfile = () =>
+    run(() => leaveApi.setProfile(workerId, joinedOn, resignedOn || null), '입사일·퇴사일 저장에 실패했습니다.');
 
   if (loading && !member) {
     return <div className="flex flex-1 flex-col gap-5 p-7"><LoadingRow /></div>;
@@ -140,7 +138,7 @@ export default function LeaveMemberDetail() {
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
-            to="/admin/leaves"
+            to="/admin/employees"
             title="목록으로"
             className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
           >
@@ -257,16 +255,13 @@ export default function LeaveMemberDetail() {
 
       <LeavePinPanel workerId={workerId} />
 
-      <Panel title="퇴사일" padded>
+      <Panel title="입사일·퇴사일" padded>
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="date"
-            className={inputClass}
-            value={resignedOn}
-            onChange={e => setResignedOn(e.target.value)}
-            aria-label="퇴사일"
-          />
-          <Button variant="ghost" onClick={handleResignedOn} disabled={working || !member?.joinedOn}>
+          <label className="text-xs text-slate-500" htmlFor="joinedOn">입사일</label>
+          <input id="joinedOn" type="date" className={inputClass} value={joinedOn} onChange={e => setJoinedOn(e.target.value)} />
+          <label className="text-xs text-slate-500" htmlFor="resignedOn">퇴사일</label>
+          <input id="resignedOn" type="date" className={inputClass} value={resignedOn} onChange={e => setResignedOn(e.target.value)} />
+          <Button variant="ghost" onClick={handleProfile} disabled={working || !joinedOn}>
             저장
           </Button>
           {member?.resignedOn && (
@@ -280,7 +275,7 @@ export default function LeaveMemberDetail() {
           )}
         </div>
         <p className="mt-2.5 text-xs text-slate-500">
-          퇴사일 당일까지는 휴가를 쓸 수 있고 다음 날부터 남은 월차·여름휴가가 소멸합니다. 이름·사번은 기기관리에서 관리합니다.
+          입사일이 있어야 휴가가 부여되며, 재직 중이면 퇴사일은 비워 둡니다. 퇴사일 당일까지는 휴가를 쓸 수 있고 다음 날부터 남은 월차·여름휴가가 소멸합니다. 이름·사번은 기기를 등록할 때 정해집니다.
         </p>
       </Panel>
 
@@ -374,7 +369,7 @@ export default function LeaveMemberDetail() {
               {history.grants.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-6 py-10 text-center text-sm text-slate-500">
-                    {year}년 부여 이력 없음 — 목록 화면에서 부여·소멸 처리를 실행하세요.
+                    {year}년 부여 이력 없음 — 휴가관리 화면에서 부여·소멸 처리를 실행하세요.
                   </td>
                 </tr>
               )}

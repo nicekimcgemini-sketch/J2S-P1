@@ -168,7 +168,7 @@ export const holidayApi = {
   remove: (id: number) => adminHttp.delete(`/admin/holidays/${id}`),
 };
 
-// --- 휴가관리 (명부는 기기관리와 같은 작업자) ---
+// --- 휴가관리 (명부는 직원관리와 같은 작업자) ---
 
 /** 휴가 대상자 = 작업자. 입사일이 null 이면 아직 휴가 대상이 아니다 */
 export interface LeaveMember {

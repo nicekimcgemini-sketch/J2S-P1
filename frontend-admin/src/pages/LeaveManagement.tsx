@@ -110,7 +110,7 @@ export default function LeaveManagement() {
     <div className="flex flex-1 flex-col gap-5 p-7">
       <PageHeader
         title="휴가관리"
-        sub={`기기관리에 등록된 작업자 ${members.length}명 중 휴가 대상 ${balances.length}명(재직 ${active}명) · ${year}년 남은 월차·여름휴가 합계 ${remaining}일`}
+        sub={`직원관리에 등록된 직원 ${members.length}명 중 휴가 대상 ${balances.length}명(재직 ${active}명) · ${year}년 남은 월차·여름휴가 합계 ${remaining}일`}
       />
 
       {error && <AlertBanner>{error}</AlertBanner>}
@@ -236,8 +236,8 @@ export default function LeaveManagement() {
                     <td className="px-3.5 py-2.5 text-right font-mono tabular text-slate-600">{balance.condolenceUsed}일 사용</td>
                     <td className="px-3.5 py-2.5 text-right">
                       <Link
-                        to={`/admin/leaves/${balance.workerId}`}
-                        title="상세"
+                        to={`/admin/employees/${balance.workerId}`}
+                        title="직원 상세"
                         className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand-600"
                       >
                         <ChevronRight className="h-3.5 w-3.5" />
@@ -248,7 +248,7 @@ export default function LeaveManagement() {
                 {balances.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-6 py-10 text-center text-sm text-slate-500">
-                      휴가 대상자 없음 — 기기관리에서 작업자를 승인한 뒤 위에서 입사일을 채워주세요.
+                      휴가 대상자 없음 — 직원관리에서 직원의 기기를 승인한 뒤 위에서 입사일을 채워주세요.
                     </td>
                   </tr>
                 )}

@@ -20,7 +20,7 @@ export default function Login() {
     const session = await authApi.login(username, password);
     setLoading(false);
     if (session) {
-      navigate('/admin/devices', { replace: true });
+      navigate('/admin/employees', { replace: true });
     } else {
       setError('아이디 또는 비밀번호가 올바르지 않습니다.');
     }
