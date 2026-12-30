@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, RefreshCw, ScrollText } from 'lucide-react';
@@ -215,7 +214,6 @@ export default function LeaveManagement() {
                   <th className="whitespace-nowrap px-3.5 py-2.5">월차 (잔여)</th>
                   <th className="whitespace-nowrap px-3.5 py-2.5">여름휴가 (잔여)</th>
                   <th className="whitespace-nowrap px-3.5 py-2.5 text-right">경조휴가</th>
-                  <th className="w-16 whitespace-nowrap px-3.5 py-2.5 text-right">상세</th>
                 </tr>
               </thead>
               <tbody>
@@ -234,20 +232,11 @@ export default function LeaveManagement() {
                     <td className="px-3.5 py-2.5"><BalanceCell {...balance.monthly} /></td>
                     <td className="px-3.5 py-2.5"><BalanceCell {...balance.summer} /></td>
                     <td className="px-3.5 py-2.5 text-right font-mono tabular text-slate-600">{balance.condolenceUsed}일 사용</td>
-                    <td className="px-3.5 py-2.5 text-right">
-                      <Link
-                        to={`/admin/employees/${balance.workerId}`}
-                        title="직원 상세"
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand-600"
-                      >
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </td>
                   </tr>
                 ))}
                 {balances.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-6 py-10 text-center text-sm text-slate-500">
+                    <td colSpan={4} className="px-6 py-10 text-center text-sm text-slate-500">
                       휴가 대상자 없음 — 직원관리에서 직원의 기기를 승인한 뒤 위에서 입사일을 채워주세요.
                     </td>
                   </tr>
