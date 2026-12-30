@@ -258,7 +258,79 @@ export interface LeaveGrantRun {
   expiredByResignation: number;
 }
 
+export type LeaveRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
+
+/** 직원이 현장 PC에서 낸 휴가 신청 */
+export interface LeaveRequestItem {
+  id: number;
+  workerId: number;
+  workerName: string;
+  employeeNo: string;
+  type: LeaveType;
+  startOn: string;
+  endOn: string;
+  days: number;
+  /** 경조휴가만 */
+  reason: CondolenceReason | null;
+  occurredOn: string | null;
+  note: string | null;
+  status: LeaveRequestStatus;
+  rejectReason: string | null;
+  createdAt: string;
+}
+
+export interface LeavePinStatus {
+  issued: boolean;
+  /** 임시 PIN 이라 직원이 아직 바꾸지 않음 */
+  mustChange: boolean;
+  locked: boolean;
+}
+
+export interface LeaveKioskSession {
+  token: string;
+  workerName: string;
+  mustChangePin: boolean;
+  expiresInSeconds: number;
+}
+
+export interface LeaveKioskOverview {
+  /** 입사일이 없으면 joinedOn 이 null */
+  balance: Omit<LeaveBalance, 'joinedOn'> & { joinedOn: string | null };
+  /** 승인 대기·반려된 신청 */
+  requests: LeaveRequestItem[];
+  /** 올해 이후 확정된 휴가 */
+  usages: LeaveUsageItem[];
+}
+
+export interface LeaveApplication {
+  type: LeaveType;
+  startOn: string;
+  reason: CondolenceReason | null;
+  occurredOn: string | null;
+  note: string | null;
+}
+
+const leaveToken = (token: string) => ({ headers: { 'X-Leave-Token': token } });
+
+/** 현장 PC 휴가 등록. 허용 IP 검사가 접속 IP 에 의존하므로 QR 처럼 백엔드로 직접 호출한다 */
+export const leaveKioskApi = {
+  login: (employeeNo: string, pin: string) =>
+    api.post<LeaveKioskSession>('/kiosk/leaves/login', { employeeNo, pin }).then(r => r.data),
+  changePin: (token: string, newPin: string) => api.post('/kiosk/leaves/pin', { newPin }, leaveToken(token)),
+  logout: (token: string) => api.post('/kiosk/leaves/logout', null, leaveToken(token)).catch(() => undefined),
+  me: (token: string) => api.get<LeaveKioskOverview>('/kiosk/leaves/me', leaveToken(token)).then(r => r.data),
+  apply: (token: string, application: LeaveApplication) =>
+    api.post<LeaveRequestItem>('/kiosk/leaves/requests', application, leaveToken(token)).then(r => r.data),
+  cancel: (token: string, id: number) => api.delete(`/kiosk/leaves/requests/${id}`, leaveToken(token)),
+};
+
 export const leaveApi = {
+  getPendingRequests: () => adminHttp.get<LeaveRequestItem[]>('/admin/leaves/requests').then(r => r.data),
+  approveRequest: (id: number) => adminHttp.post(`/admin/leaves/requests/${id}/approve`),
+  rejectRequest: (id: number, reason: string) => adminHttp.post(`/admin/leaves/requests/${id}/reject`, { reason }),
+  getPinStatus: (id: number) => adminHttp.get<LeavePinStatus>(`/admin/leaves/members/${id}/pin`).then(r => r.data),
+  issuePin: (id: number) => adminHttp.post<{ pin: string }>(`/admin/leaves/members/${id}/pin`).then(r => r.data.pin),
+
   getMembers: () => adminHttp.get<LeaveMember[]>('/admin/leaves/members').then(r => r.data),
   getMember: (id: number) => adminHttp.get<LeaveMember>(`/admin/leaves/members/${id}`).then(r => r.data),
   setProfile: (id: number, joinedOn: string, resignedOn: string | null) =>

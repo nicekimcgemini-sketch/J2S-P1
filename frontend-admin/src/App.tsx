@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Routes, Route, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { Activity, BarChart3, CalendarCheck, CalendarOff, Clock, LogOut, RotateCw, ShieldCheck, Smartphone, Users } from 'lucide-react';
+import KioskHome from './pages/KioskHome';
+import LeaveKiosk from './pages/LeaveKiosk';
 import QrScreen from './pages/QrScreen';
 import CheckIn from './pages/CheckIn';
 import DeviceManagement from './pages/DeviceManagement';
@@ -208,7 +210,9 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Navigate to="/qr" replace />} />
-        <Route path="/qr" element={<QrScreen />} />
+        <Route path="/qr" element={<KioskHome />} />
+        <Route path="/qr/check" element={<QrScreen />} />
+        <Route path="/qr/leave" element={<LeaveKiosk />} />
         <Route path="/checkin" element={<CheckIn />} />
 
         <Route path="/admin/login" element={<Login />} />

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { Activity, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react';
+import { Activity, ArrowLeft, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react';
 import { qrApi } from '../services/api';
 import { AutumnLeaves } from '../components/decor';
 
@@ -28,6 +29,17 @@ const STEPS = [
 // 등록 안 된 기기는 /checkin 쪽에서 토큰을 무시하고 등록 화면을 보여준다.
 function buildCheckinUrl(token: string): string {
   return `${window.location.origin}/checkin?t=${encodeURIComponent(token)}`;
+}
+
+function BackToHome() {
+  return (
+    <Link
+      to="/qr"
+      className="absolute left-5 top-5 z-10 inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+    >
+      <ArrowLeft className="h-4 w-4" /> 처음 화면
+    </Link>
+  );
 }
 
 export default function QrScreen() {
@@ -98,6 +110,7 @@ export default function QrScreen() {
     return (
       <div className="relative flex min-h-screen flex-col items-center justify-center gap-6 overflow-hidden bg-slate-100 px-4 py-10">
         <AutumnLeaves />
+        <BackToHome />
         <div className="flex items-center gap-2 text-[13px] font-medium text-slate-500">
           <Activity className="h-4 w-4 text-brand-600" strokeWidth={2} />
           출퇴근 QR 코드
@@ -164,6 +177,7 @@ export default function QrScreen() {
           { bottom: '16%', right: '8%', size: 50, rotate: 28, color: 'text-rose-300', opacity: 0.5 },
         ]}
       />
+      <BackToHome />
       <div className="flex items-center gap-2 text-[13px] font-medium text-slate-500">
         <Activity className="h-4 w-4 text-brand-600" strokeWidth={2} />
         출퇴근 QR 코드

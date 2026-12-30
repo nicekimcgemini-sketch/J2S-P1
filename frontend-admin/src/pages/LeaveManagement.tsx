@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, RefreshCw, ScrollText } from 'lucide-react';
 import { LeaveBalance, LeaveMember, leaveApi } from '../services/api';
 import { LEAVE_EFFECTIVE_FROM, LEAVE_RULES } from '../services/leaveRules';
 import { AlertBanner, Button, LoadingRow, PageHeader, Panel, inputClass } from '../components/dashboard';
+import LeaveRequestPanel from '../components/LeaveRequestPanel';
 
 const today = () => format(new Date(), 'yyyy-MM-dd');
 
@@ -118,6 +119,8 @@ export default function LeaveManagement() {
           {notice}
         </div>
       )}
+
+      <LeaveRequestPanel onChanged={() => load()} />
 
       <Panel
         title="휴가 규칙"

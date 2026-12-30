@@ -14,12 +14,8 @@ import {
 } from '../services/api';
 import { CONDOLENCE_REASONS } from '../services/leaveRules';
 import { AlertBanner, Button, LoadingRow, Panel, StatusPill, inputClass } from '../components/dashboard';
-
-const LEAVE_TYPE_LABEL: Record<LeaveType, string> = {
-  MONTHLY: '월차',
-  SUMMER: '여름휴가',
-  CONDOLENCE: '경조휴가',
-};
+import LeavePinPanel from '../components/LeavePinPanel';
+import { LEAVE_TYPE_LABEL } from '../components/leave';
 
 const EXPIRY_LABEL: Record<string, string> = {
   YEAR_END: '기한 경과',
@@ -258,6 +254,8 @@ export default function LeaveMemberDetail() {
           결근은 기록으로만 남습니다 — 월차 부여에는 영향을 주지 않습니다(만근 조건 없음).
         </p>
       </Panel>
+
+      <LeavePinPanel workerId={workerId} />
 
       <Panel title="퇴사일" padded>
         <div className="flex flex-wrap items-center gap-2">
