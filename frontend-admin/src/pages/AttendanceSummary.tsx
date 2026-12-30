@@ -19,6 +19,7 @@ const STATUS_LABEL: Record<DailyStatus, string> = {
   NOT_YET: '미출근',
   WEEKEND_WORK: '주말 특근',
   HOLIDAY_WORK: '휴일 근무',
+  LEAVE: '휴가',
 };
 
 const STATUS_BADGE: Record<DailyStatus, string> = {
@@ -33,13 +34,15 @@ const STATUS_BADGE: Record<DailyStatus, string> = {
   NOT_YET: 'border-slate-200 bg-white text-slate-500',
   WEEKEND_WORK: 'border-violet-300 bg-violet-50 text-violet-700',
   HOLIDAY_WORK: 'border-fuchsia-300 bg-fuchsia-50 text-fuchsia-700',
+  LEAVE: 'border-blue-300 bg-blue-50 text-blue-700',
 };
 
-type StatusFilter = 'ALL' | 'ABSENT' | 'LATE' | 'EARLY_LEAVE' | 'OVERTIME' | 'MISSING';
+type StatusFilter = 'ALL' | 'ABSENT' | 'LEAVE' | 'LATE' | 'EARLY_LEAVE' | 'OVERTIME' | 'MISSING';
 
 const FILTERS: { key: StatusFilter; label: string; match: (s: DailyStatus[]) => boolean }[] = [
   { key: 'ALL', label: '전체', match: () => true },
   { key: 'ABSENT', label: '결근', match: s => s.includes('ABSENT') },
+  { key: 'LEAVE', label: '휴가', match: s => s.includes('LEAVE') },
   { key: 'LATE', label: '지각', match: s => s.includes('LATE') },
   { key: 'EARLY_LEAVE', label: '조퇴', match: s => s.includes('EARLY_LEAVE') },
   { key: 'OVERTIME', label: '야근', match: s => s.includes('OVERTIME') },
@@ -120,7 +123,7 @@ export default function AttendanceSummary() {
     <div className="flex flex-1 flex-col gap-5 p-7">
       <PageHeader
         title="근태 요약"
-        sub={`직원 ${stats.length}명 · 결근 ${countOf('ABSENT')} · 지각 ${countOf('LATE')} · 조퇴 ${countOf('EARLY_LEAVE')} · 야근 ${countOf('OVERTIME')} · 기록 누락 ${countOf('MISSING')} — 평일 근무시간 기준, 주말과 공휴일 관리에 등록된 휴일은 근무일에서 뺍니다.`}
+        sub={`직원 ${stats.length}명 · 결근 ${countOf('ABSENT')} · 휴가 ${countOf('LEAVE')} · 지각 ${countOf('LATE')} · 조퇴 ${countOf('EARLY_LEAVE')} · 야근 ${countOf('OVERTIME')} · 기록 누락 ${countOf('MISSING')} — 평일 근무시간 기준, 주말과 공휴일 관리에 등록된 휴일은 근무일에서 뺍니다.`}
       />
 
       {/* 기간·직원 조건은 아래 그래프·통계표·일별 표 전체에 함께 적용된다 */}
@@ -169,7 +172,7 @@ export default function AttendanceSummary() {
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     <th className="whitespace-nowrap px-3.5 py-2.5">직원</th>
-                    {['근무일', '총 근무시간', '정상', '지각', '조퇴', '야근', '결근', '기록 누락', '주말·휴일 근무'].map(h => (
+                    {['근무일', '총 근무시간', '정상', '지각', '조퇴', '야근', '결근', '휴가', '기록 누락', '주말·휴일 근무'].map(h => (
                       <th key={h} className="whitespace-nowrap px-3.5 py-2.5 text-right">{h}</th>
                     ))}
                   </tr>
@@ -183,14 +186,14 @@ export default function AttendanceSummary() {
                       </td>
                       {[
                         `${s.workDays}일`, formatHours(s.totalMinutes), s.normal, s.late, s.earlyLeave,
-                        s.overtime, s.absent, s.missing, s.weekendWork,
+                        s.overtime, s.absent, s.leave, s.missing, s.weekendWork,
                       ].map((v, i) => (
                         <td key={i} className="whitespace-nowrap px-3.5 py-2.5 text-right tabular text-slate-700">{v}</td>
                       ))}
                     </tr>
                   ))}
                   {stats.length === 0 && (
-                    <tr><td colSpan={10} className="px-6 py-10 text-center text-sm text-slate-500">기록 없음</td></tr>
+                    <tr><td colSpan={11} className="px-6 py-10 text-center text-sm text-slate-500">기록 없음</td></tr>
                   )}
                 </tbody>
               </table>

@@ -17,6 +17,8 @@ export interface WorkerStats {
   missing: number;
   /** 주말 또는 등록된 휴일에 근무한 날 */
   weekendWork: number;
+  /** 확정된 휴가일 */
+  leave: number;
 }
 
 export function aggregateWorkerStats(rows: DailyAttendance[]): WorkerStats[] {
@@ -26,7 +28,7 @@ export function aggregateWorkerStats(rows: DailyAttendance[]): WorkerStats[] {
     if (!s) {
       s = {
         employeeNo: r.employeeNo, workerName: r.workerName, workDays: 0, measuredDays: 0, totalMinutes: 0,
-        normal: 0, late: 0, earlyLeave: 0, overtime: 0, absent: 0, missing: 0, weekendWork: 0,
+        normal: 0, late: 0, earlyLeave: 0, overtime: 0, absent: 0, missing: 0, weekendWork: 0, leave: 0,
       };
       map.set(r.employeeNo, s);
     }
@@ -43,6 +45,7 @@ export function aggregateWorkerStats(rows: DailyAttendance[]): WorkerStats[] {
       if (st === 'ABSENT') s.absent++;
       if (st === 'MISSING_CHECK_IN' || st === 'MISSING_CHECK_OUT') s.missing++;
       if (st === 'WEEKEND_WORK' || st === 'HOLIDAY_WORK') s.weekendWork++;
+      if (st === 'LEAVE') s.leave++;
     }
   }
   return [...map.values()].sort((a, b) => a.workerName.localeCompare(b.workerName, 'ko'));

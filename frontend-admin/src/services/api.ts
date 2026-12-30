@@ -117,7 +117,7 @@ export interface AttendanceLogQuery {
 
 export type DailyStatus =
   | 'NORMAL' | 'LATE' | 'EARLY_LEAVE' | 'OVERTIME' | 'ABSENT'
-  | 'MISSING_CHECK_IN' | 'MISSING_CHECK_OUT' | 'WORKING' | 'NOT_YET' | 'WEEKEND_WORK' | 'HOLIDAY_WORK';
+  | 'MISSING_CHECK_IN' | 'MISSING_CHECK_OUT' | 'WORKING' | 'NOT_YET' | 'WEEKEND_WORK' | 'HOLIDAY_WORK' | 'LEAVE';
 
 /** 일별 근태 요약 한 행 (작업자 × 날짜) */
 export interface DailyAttendance {

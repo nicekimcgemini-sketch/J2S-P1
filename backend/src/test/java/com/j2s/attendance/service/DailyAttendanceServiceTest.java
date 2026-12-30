@@ -6,9 +6,12 @@ import com.j2s.attendance.entity.AttendanceLog;
 import com.j2s.attendance.entity.AttendanceType;
 import com.j2s.attendance.entity.Device;
 import com.j2s.attendance.entity.DeviceStatus;
+import com.j2s.attendance.entity.LeaveType;
+import com.j2s.attendance.entity.LeaveUsage;
 import com.j2s.attendance.entity.Worker;
 import com.j2s.attendance.repository.AttendanceLogRepository;
 import com.j2s.attendance.repository.DeviceRepository;
+import com.j2s.attendance.repository.LeaveUsageRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,24 +50,28 @@ class DailyAttendanceServiceTest {
     private DeviceRepository deviceRepository;
     @Mock
     private HolidayService holidayService;
+    @Mock
+    private LeaveUsageRepository leaveUsageRepository;
 
     private DailyAttendanceService service;
     private Worker kim;
     private final List<AttendanceLog> logs = new ArrayList<>();
     private final List<Device> devices = new ArrayList<>();
+    private final List<LeaveUsage> leaves = new ArrayList<>();
     private final Map<LocalDate, String> holidays = new HashMap<>();
 
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(LocalDateTime.parse("2026-09-14T15:00:00").atZone(SEOUL).toInstant(), SEOUL);
         service = new DailyAttendanceService(attendanceLogRepository, deviceRepository,
-                new WorkHourPolicy("09:00", "18:00", "19:00", "12:00", "13:00"), holidayService, clock);
+                new WorkHourPolicy("09:00", "18:00", "19:00", "12:00", "13:00"), holidayService, leaveUsageRepository, clock);
 
         kim = worker("S00001", "김민준");
         devices.add(approvedDevice(kim, "2026-09-01T10:00:00", null));
 
         lenient().when(attendanceLogRepository.search(any(), any(), any(), any())).thenReturn(logs);
         lenient().when(deviceRepository.findAllWithWorker()).thenReturn(devices);
+        lenient().when(leaveUsageRepository.findAllWithWorkerBetween(any(), any())).thenReturn(leaves);
         lenient().when(holidayService.getHolidayNames(any(), any())).thenReturn(holidays);
     }
 
@@ -81,6 +88,10 @@ class DailyAttendanceServiceTest {
 
     private void log(Worker worker, AttendanceType type, String at) {
         logs.add(AttendanceLog.builder().worker(worker).type(type).checkedAt(LocalDateTime.parse(at)).build());
+    }
+
+    private void leave(Worker worker, String usedOn) {
+        leaves.add(LeaveUsage.builder().worker(worker).type(LeaveType.MONTHLY).usedOn(LocalDate.parse(usedOn)).build());
     }
 
     private DailyAttendanceDto only(LocalDate date) {
@@ -231,6 +242,40 @@ class DailyAttendanceServiceTest {
         assertThat(row.statuses()).containsExactly(DailyStatus.HOLIDAY_WORK);
         assertThat(row.holidayName()).isEqualTo("회사 창립기념일");
         assertThat(row.workMinutes()).isEqualTo(240L);   // 10:00~15:00 = 300분 - 휴게 60분
+    }
+
+    @Test
+    void 확정된_휴가일은_결근이나_미출근_대신_휴가로_표시한다() {
+        leave(kim, "2026-09-10");
+        leave(kim, "2026-09-14");
+
+        assertThat(only(LocalDate.of(2026, 9, 10)).statuses()).containsExactly(DailyStatus.LEAVE);
+        assertThat(only(LocalDate.of(2026, 9, 11)).statuses()).containsExactly(DailyStatus.ABSENT);
+        assertThat(only(LocalDate.of(2026, 9, 14)).statuses()).containsExactly(DailyStatus.LEAVE);
+    }
+
+    @Test
+    void 휴가일에_출퇴근하면_기록은_남기고_지각_조퇴는_판정하지_않는다() {
+        leave(kim, "2026-09-10");
+        log(kim, AttendanceType.CHECK_IN, "2026-09-10T10:00:00");
+        log(kim, AttendanceType.CHECK_OUT, "2026-09-10T15:00:00");
+
+        DailyAttendanceDto row = only(LocalDate.of(2026, 9, 10));
+
+        assertThat(row.statuses()).containsExactly(DailyStatus.LEAVE);
+        assertThat(row.workMinutes()).isEqualTo(240L);
+    }
+
+    @Test
+    void 기기가_없는_작업자도_휴가일은_표시하고_이름_필터를_적용한다() {
+        devices.clear();
+        leave(kim, "2026-09-10");
+        leave(worker("S00002", "이서연"), "2026-09-10");
+
+        List<DailyAttendanceDto> rows = service.getDailySummary(LocalDate.of(2026, 9, 9), LocalDate.of(2026, 9, 11), null, "서연");
+
+        assertThat(rows).extracting(DailyAttendanceDto::workerName, DailyAttendanceDto::date)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("이서연", LocalDate.of(2026, 9, 10)));
     }
 
     @Test

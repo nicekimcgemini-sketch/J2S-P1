@@ -6,9 +6,11 @@ import com.j2s.attendance.dto.DailyStatus;
 import com.j2s.attendance.entity.AttendanceLog;
 import com.j2s.attendance.entity.AttendanceType;
 import com.j2s.attendance.entity.Device;
+import com.j2s.attendance.entity.LeaveUsage;
 import com.j2s.attendance.entity.Worker;
 import com.j2s.attendance.repository.AttendanceLogRepository;
 import com.j2s.attendance.repository.DeviceRepository;
+import com.j2s.attendance.repository.LeaveUsageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,9 +27,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 출퇴근 기록을 작업자 × 날짜로 묶어 하루 근태 상태를 판정한다.
@@ -36,6 +40,8 @@ import java.util.Map;
  * (approvedAt 이 그날 이전·당일이고, 해제되지 않았거나 그날 이후 해제). 기록이 있는 작업자는 항상 포함한다.
  * 기기가 삭제된 작업자는 기록이 없는 날을 결근으로 잡을 수 없다.
  * 주말·등록된 휴일(HolidayService)은 근무일이 아니므로 기록이 있을 때만 행을 만들고 지각/조퇴/야근을 판정하지 않는다.
+ * 확정된 휴가(LeaveUsage)가 있는 날은 기기 승인 여부와 관계없이 휴가로 표시한다. 승인 대기 중인 신청은 반영하지 않는다.
+ * 휴가일에 출퇴근 기록이 있으면 시각·근무시간은 그대로 보여주되 지각/조퇴/누락은 판정하지 않는다.
  */
 @Service
 @RequiredArgsConstructor
@@ -47,6 +53,7 @@ public class DailyAttendanceService {
     private final DeviceRepository deviceRepository;
     private final WorkHourPolicy workHourPolicy;
     private final HolidayService holidayService;
+    private final LeaveUsageRepository leaveUsageRepository;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -89,14 +96,25 @@ public class DailyAttendanceService {
                 .toList();
         devices.forEach(d -> workers.putIfAbsent(d.getWorker().getEmployeeNo(), d.getWorker()));
 
+        Map<String, Set<LocalDate>> leaveDays = new HashMap<>();
+        for (LeaveUsage usage : leaveUsageRepository.findAllWithWorkerBetween(startDate, lastDay)) {
+            Worker worker = usage.getWorker();
+            if (!matches(worker, normalizedEmployeeNo, normalizedName)) {
+                continue;
+            }
+            workers.putIfAbsent(worker.getEmployeeNo(), worker);
+            leaveDays.computeIfAbsent(worker.getEmployeeNo(), k -> new HashSet<>()).add(usage.getUsedOn());
+        }
+
         List<DailyAttendanceDto> rows = new ArrayList<>();
         for (LocalDate date = startDate; !date.isAfter(lastDay); date = date.plusDays(1)) {
             for (Worker worker : workers.values()) {
                 DayLogs day = byWorker.getOrDefault(worker.getEmployeeNo(), Map.of()).get(date);
-                if (day == null && !isExpectedToWork(worker, date, devices, holidays)) {
+                boolean onLeave = leaveDays.getOrDefault(worker.getEmployeeNo(), Set.of()).contains(date);
+                if (day == null && !onLeave && !isExpectedToWork(worker, date, devices, holidays)) {
                     continue;
                 }
-                rows.add(summarize(worker, date, day, today, holidays));
+                rows.add(summarize(worker, date, day, today, holidays, onLeave));
             }
         }
 
@@ -106,7 +124,7 @@ public class DailyAttendanceService {
     }
 
     private DailyAttendanceDto summarize(Worker worker, LocalDate date, DayLogs day, LocalDate today,
-                                         Map<LocalDate, String> holidays) {
+                                         Map<LocalDate, String> holidays, boolean onLeave) {
         LocalDateTime in = day == null ? null : day.checkIn;
         LocalDateTime out = day == null ? null : day.checkOut;
         boolean weekend = isWeekend(date);
@@ -114,7 +132,9 @@ public class DailyAttendanceService {
         boolean isToday = date.equals(today);
         List<DailyStatus> statuses = new ArrayList<>();
 
-        if (weekend) {
+        if (onLeave && (day == null || (!weekend && holidayName == null))) {
+            statuses.add(DailyStatus.LEAVE);
+        } else if (weekend) {
             statuses.add(DailyStatus.WEEKEND_WORK);   // 주말·휴일은 기록이 있을 때만 행이 만들어진다
         } else if (holidayName != null) {
             statuses.add(DailyStatus.HOLIDAY_WORK);

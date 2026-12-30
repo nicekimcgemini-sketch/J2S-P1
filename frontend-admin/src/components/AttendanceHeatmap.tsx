@@ -10,7 +10,7 @@ import type { DailyAttendance, DailyStatus } from '../services/api';
  * (critical 만 흰색 4.8:1, 나머지는 어두운 잉크 4.9~9.7:1). 같은 값은 아래 일별 근태 표에서도 읽을 수 있다.
  */
 
-type CellKind = 'normal' | 'lateEarly' | 'missing' | 'absent' | 'dayOffWork' | 'today' | 'dayOff' | 'none';
+type CellKind = 'normal' | 'lateEarly' | 'missing' | 'absent' | 'dayOffWork' | 'leave' | 'today' | 'dayOff' | 'none';
 
 const KIND_STYLE: Record<CellKind, { fill: string; ink: string; outline?: string }> = {
   normal: { fill: '#0ca30c', ink: '#1f170b' },
@@ -18,6 +18,7 @@ const KIND_STYLE: Record<CellKind, { fill: string; ink: string; outline?: string
   missing: { fill: '#ec835a', ink: '#1f170b' },
   absent: { fill: '#d03b3b', ink: '#ffffff' },
   dayOffWork: { fill: '#898781', ink: '#1f170b' },
+  leave: { fill: '#86b6ef', ink: '#1f170b' },
   today: { fill: '#ffffff', ink: '#6b5030', outline: '#c7aa74' },
   dayOff: { fill: '#f8f1e3', ink: '#c7aa74' },
   none: { fill: 'transparent', ink: 'transparent' },
@@ -28,6 +29,7 @@ const LEGEND: { kind: CellKind; label: string }[] = [
   { kind: 'lateEarly', label: '지각·조퇴' },
   { kind: 'missing', label: '기록 누락' },
   { kind: 'absent', label: '결근' },
+  { kind: 'leave', label: '휴가' },
   { kind: 'dayOffWork', label: '주말·휴일 근무' },
   { kind: 'today', label: '오늘(근무 중·미출근)' },
   { kind: 'dayOff', label: '휴무일' },
@@ -36,13 +38,14 @@ const LEGEND: { kind: CellKind; label: string }[] = [
 const STATUS_TEXT: Record<DailyStatus, string> = {
   NORMAL: '정상', LATE: '지각', EARLY_LEAVE: '조퇴', OVERTIME: '야근', ABSENT: '결근',
   MISSING_CHECK_IN: '출근 누락', MISSING_CHECK_OUT: '퇴근 누락', WORKING: '근무 중', NOT_YET: '미출근',
-  WEEKEND_WORK: '주말 특근', HOLIDAY_WORK: '휴일 근무',
+  WEEKEND_WORK: '주말 특근', HOLIDAY_WORK: '휴일 근무', LEAVE: '휴가',
 };
 
 function classify(row: DailyAttendance): { kind: CellKind; label: string } {
   const s = new Set(row.statuses);
   const overtime = s.has('OVERTIME') ? '야' : '';
   if (s.has('WEEKEND_WORK') || s.has('HOLIDAY_WORK')) return { kind: 'dayOffWork', label: '휴' };
+  if (s.has('LEAVE')) return { kind: 'leave', label: '가' };
   if (s.has('ABSENT')) return { kind: 'absent', label: '결' };
   if (s.has('MISSING_CHECK_IN') || s.has('MISSING_CHECK_OUT')) return { kind: 'missing', label: `누${overtime}` };
   if (s.has('WORKING')) return { kind: 'today', label: s.has('LATE') ? '지' : '중' };
@@ -101,7 +104,7 @@ export function AttendanceHeatmap({ rows, startDate, endDate, holidays }: {
             </span>
           );
         })}
-        <span className="text-xs text-slate-500">칸 글자: 정 정상 · 지 지각 · 조 조퇴 · 야 야근 · 누 기록 누락 · 결 결근 · 휴 휴일 근무</span>
+        <span className="text-xs text-slate-500">칸 글자: 정 정상 · 지 지각 · 조 조퇴 · 야 야근 · 누 기록 누락 · 결 결근 · 가 휴가 · 휴 휴일 근무</span>
       </div>
 
       <div className="overflow-x-auto pb-1">
