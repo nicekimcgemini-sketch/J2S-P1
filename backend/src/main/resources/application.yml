@@ -38,6 +38,9 @@ server:
         secure: ${SESSION_COOKIE_SECURE:false}   # 운영(HTTPS)에서는 true (backend/cloudbuild.yaml)
 
 app:
+  admin:
+    # 관리자(admin) 비밀번호. 기본값을 두지 않는다 — 없으면 기동하지 않는다. 운영은 Secret Manager(j2s-admin-password)
+    password: ${ADMIN_PASSWORD}
   qr:
     expiry-seconds: 60
   # 출퇴근 통계의 지각/조퇴/야근 판정 기준 (평일, KST). WorkHourPolicy 참고

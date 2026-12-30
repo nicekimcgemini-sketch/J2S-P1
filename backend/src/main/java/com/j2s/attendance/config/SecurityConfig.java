@@ -2,6 +2,7 @@ package com.j2s.attendance.config;
 
 import com.j2s.attendance.filter.IpWhitelistFilter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -92,10 +93,15 @@ public class SecurityConfig {
 
     // TODO: 운영 환경에서는 DB 기반 UserDetailsService로 교체
     @Bean
-    public UserDetailsService userDetailsService(PasswordEncoder encoder) {
+    public UserDetailsService userDetailsService(PasswordEncoder encoder,
+                                                 @Value("${app.admin.password}") String adminPassword) {
+        String password = adminPassword.strip();   // 비밀값에 딸려 온 줄바꿈 제거
+        if (password.isEmpty()) {
+            throw new IllegalStateException("관리자 비밀번호(ADMIN_PASSWORD)가 비어 있습니다.");
+        }
         var admin = User.builder()
                 .username("admin")
-                .password(encoder.encode("admin1234"))
+                .password(encoder.encode(password))
                 .roles("ADMIN")
                 .build();
         return new InMemoryUserDetailsManager(admin);

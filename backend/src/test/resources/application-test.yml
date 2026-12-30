@@ -23,6 +23,8 @@ server:
   port: 0
 
 app:
+  admin:
+    password: admin1234   # 테스트 전용
   qr:
     expiry-seconds: 60
   jwt:
