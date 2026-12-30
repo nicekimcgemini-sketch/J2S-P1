@@ -5,6 +5,7 @@ import com.j2s.attendance.dto.LeaveBalanceDto;
 import com.j2s.attendance.dto.LeaveHistoryDto;
 import com.j2s.attendance.dto.LeaveUsageRequestDto;
 import com.j2s.attendance.entity.CondolenceEvent;
+import com.j2s.attendance.entity.CondolenceReason;
 import com.j2s.attendance.entity.Worker;
 import com.j2s.attendance.entity.GrantStatus;
 import com.j2s.attendance.entity.LeaveGrant;
@@ -58,7 +59,7 @@ public class LeaveService {
         LocalDate usedOn = request.usedOn();
         validateUsableDay(worker, usedOn);
 
-        LeaveGrant grant = findConsumableGrant(workerId, request.type(), usedOn);
+        LeaveGrant grant = findConsumableGrants(workerId, request.type(), usedOn).get(0);
         grant.setStatus(GrantStatus.USED);
         grantRepository.save(grant);
 
@@ -69,6 +70,13 @@ public class LeaveService {
                 .grant(grant)
                 .note(request.note())
                 .build());
+    }
+
+    /** usedOn 에 쓸 수 있는 월차·여름휴가 부여 건수. 쓸 수 없는 날이거나 한 건도 없으면 오류를 낸다 (저장하지 않음) */
+    @Transactional(readOnly = true)
+    public int countUsable(Long workerId, LeaveType type, LocalDate usedOn) {
+        validateUsableDay(get(workerId), usedOn);
+        return findConsumableGrants(workerId, type, usedOn).size();
     }
 
     /** 사용 취소 — 소비했던 부여 건을 미사용으로 되돌린다. 기한이 지난 건이라면 다음 부여 처리에서 소멸된다. */
@@ -101,14 +109,7 @@ public class LeaveService {
     @Transactional
     public List<LeaveUsage> useCondolence(Long workerId, CondolenceLeaveRequestDto request) {
         Worker worker = get(workerId);
-        int days = request.reason().getDays();
-        Set<LocalDate> holidays = calendar.holidaysBetween(request.startOn(), request.startOn().plusDays(120));
-        List<LocalDate> dates = calendar.nextBusinessDays(request.startOn(), days, holidays);
-
-        if (dates.size() < days) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "사용일을 배정할 영업일이 모자랍니다.");
-        }
-        dates.forEach(date -> validateUsableDay(worker, date));
+        List<LocalDate> dates = condolenceDates(workerId, request.reason(), request.startOn());
 
         CondolenceEvent event = condolenceEventRepository.save(CondolenceEvent.builder()
                 .worker(worker)
@@ -127,6 +128,21 @@ public class LeaveService {
                     .build()));
         }
         return usages;
+    }
+
+    /** 경조휴가로 배정될 날짜들. 하루라도 쓸 수 없는 날이면 오류를 낸다 (저장하지 않음) */
+    @Transactional(readOnly = true)
+    public List<LocalDate> condolenceDates(Long workerId, CondolenceReason reason, LocalDate startOn) {
+        Worker worker = get(workerId);
+        int days = reason.getDays();
+        Set<LocalDate> holidays = calendar.holidaysBetween(startOn, startOn.plusDays(120));
+        List<LocalDate> dates = calendar.nextBusinessDays(startOn, days, holidays);
+
+        if (dates.size() < days) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "사용일을 배정할 영업일이 모자랍니다.");
+        }
+        dates.forEach(date -> validateUsableDay(worker, date));
+        return dates;
     }
 
     /** 이미 등록된 경조사에 하루를 더 붙인다 (나눠 쓰는 경우). 사유별 인정 일수를 넘기면 막는다. */
@@ -241,16 +257,19 @@ public class LeaveService {
         }
     }
 
-    /** 사용일에 쓸 수 있는 부여 건 중 가장 오래된 것 — 먼저 소멸할 건부터 소비한다. */
-    private LeaveGrant findConsumableGrant(Long workerId, LeaveType type, LocalDate usedOn) {
+    /** 사용일에 쓸 수 있는 부여 건을 오래된 순으로 — 먼저 소멸할 건부터 소비한다. 없으면 오류. */
+    private List<LeaveGrant> findConsumableGrants(Long workerId, LeaveType type, LocalDate usedOn) {
         List<LeaveGrant> available = grantRepository
                 .findByWorkerIdAndTypeAndStatusOrderByGrantedOnAscIdAsc(workerId, type, GrantStatus.AVAILABLE);
 
-        return available.stream()
+        List<LeaveGrant> consumable = available.stream()
                 .filter(grant -> !grant.getGrantedOn().isAfter(usedOn) && !grant.getExpiresOn().isBefore(usedOn))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, available.isEmpty()
-                        ? "잔여 일수가 없습니다."
-                        : "아직 발생하지 않았거나 사용기한이 지난 휴가는 사용할 수 없습니다."));
+                .toList();
+        if (consumable.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, available.isEmpty()
+                    ? "잔여 일수가 없습니다."
+                    : "아직 발생하지 않았거나 사용기한이 지난 휴가는 사용할 수 없습니다.");
+        }
+        return consumable;
     }
 }

@@ -5,14 +5,20 @@ import com.j2s.attendance.dto.CondolenceLeaveRequestDto;
 import com.j2s.attendance.dto.LeaveBalanceDto;
 import com.j2s.attendance.dto.LeaveGrantRunDto;
 import com.j2s.attendance.dto.LeaveHistoryDto;
+import com.j2s.attendance.dto.LeavePinStatusDto;
 import com.j2s.attendance.dto.LeaveProfileRequestDto;
+import com.j2s.attendance.dto.LeaveRejectRequestDto;
+import com.j2s.attendance.dto.LeaveRequestDto;
 import com.j2s.attendance.dto.LeaveUsageRequestDto;
 import com.j2s.attendance.entity.Absence;
 import com.j2s.attendance.entity.CondolenceEvent;
+import com.j2s.attendance.entity.LeaveRequestStatus;
 import com.j2s.attendance.entity.LeaveUsage;
 import com.j2s.attendance.entity.Worker;
 import com.j2s.attendance.service.LeaveGrantService;
+import com.j2s.attendance.service.LeaveKioskAuthService;
 import com.j2s.attendance.service.LeaveMemberService;
+import com.j2s.attendance.service.LeaveRequestService;
 import com.j2s.attendance.service.LeaveService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +29,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 휴가관리 (관리자 전용 — {@code /api/admin/**} 는 SecurityConfig 가 ROLE_ADMIN 으로 막는다).
@@ -37,6 +44,8 @@ public class LeaveController {
     private final LeaveMemberService memberService;
     private final LeaveService leaveService;
     private final LeaveGrantService grantService;
+    private final LeaveRequestService requestService;
+    private final LeaveKioskAuthService kioskAuthService;
 
     // --- 명부 ---
 
@@ -63,6 +72,38 @@ public class LeaveController {
     public ResponseEntity<Void> resetLeaveData(@PathVariable Long id) {
         memberService.resetLeaveData(id);
         return ResponseEntity.noContent().build();
+    }
+
+    // --- 현장 PC 휴가 등록용 PIN ---
+
+    @GetMapping("/members/{id}/pin")
+    public ResponseEntity<LeavePinStatusDto> getPinStatus(@PathVariable Long id) {
+        return ResponseEntity.ok(kioskAuthService.pinStatus(id));
+    }
+
+    /** 임시 PIN 발급·초기화. 응답의 pin 은 다시 조회할 수 없다 */
+    @PostMapping("/members/{id}/pin")
+    public ResponseEntity<Map<String, String>> issuePin(@PathVariable Long id) {
+        return ResponseEntity.ok(Map.of("pin", kioskAuthService.issueTemporaryPin(id)));
+    }
+
+    // --- 직원 신청 승인 ---
+
+    @GetMapping("/requests")
+    public ResponseEntity<List<LeaveRequestDto>> getRequests(
+            @RequestParam(defaultValue = "PENDING") LeaveRequestStatus status) {
+        return ResponseEntity.ok(requestService.getByStatus(status));
+    }
+
+    @PostMapping("/requests/{requestId}/approve")
+    public ResponseEntity<LeaveRequestDto> approve(@PathVariable Long requestId) {
+        return ResponseEntity.ok(requestService.approve(requestId));
+    }
+
+    @PostMapping("/requests/{requestId}/reject")
+    public ResponseEntity<LeaveRequestDto> reject(@PathVariable Long requestId,
+                                                  @Valid @RequestBody LeaveRejectRequestDto request) {
+        return ResponseEntity.ok(requestService.reject(requestId, request.reason()));
     }
 
     // --- 결근 ---

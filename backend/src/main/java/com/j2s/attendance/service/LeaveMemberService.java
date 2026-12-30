@@ -7,6 +7,7 @@ import com.j2s.attendance.entity.Worker;
 import com.j2s.attendance.repository.AbsenceRepository;
 import com.j2s.attendance.repository.CondolenceEventRepository;
 import com.j2s.attendance.repository.LeaveGrantRepository;
+import com.j2s.attendance.repository.LeaveRequestRepository;
 import com.j2s.attendance.repository.LeaveUsageRepository;
 import com.j2s.attendance.repository.WorkerRepository;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class LeaveMemberService {
     private final LeaveUsageRepository usageRepository;
     private final LeaveGrantRepository grantRepository;
     private final CondolenceEventRepository condolenceEventRepository;
+    private final LeaveRequestRepository requestRepository;
     private final BusinessDayCalendar calendar;
 
     /** 기기관리에 등록된 작업자 전원 (입사일 미입력자 포함 — 화면에서 채우도록 보여준다) */
@@ -60,13 +62,14 @@ public class LeaveMemberService {
     }
 
     /**
-     * 휴가 기록 초기화 — 부여·사용·경조사·결근을 모두 지우고 입사일·퇴사일을 비운다.
+     * 휴가 기록 초기화 — 신청·부여·사용·경조사·결근을 모두 지우고 입사일·퇴사일을 비운다.
      * 작업자 자체는 기기관리 쪽 명부이므로 지우지 않는다.
      * 사용 기록이 부여 건을 참조하므로 사용 → 부여 → 경조사 순서로 지운다.
      */
     @Transactional
     public void resetLeaveData(Long workerId) {
         Worker worker = get(workerId);
+        requestRepository.deleteByWorkerId(workerId);
         usageRepository.deleteByWorkerId(workerId);
         grantRepository.deleteByWorkerId(workerId);
         condolenceEventRepository.deleteByWorkerId(workerId);

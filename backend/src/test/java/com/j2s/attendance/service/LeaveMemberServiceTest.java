@@ -7,6 +7,7 @@ import com.j2s.attendance.repository.AbsenceRepository;
 import com.j2s.attendance.repository.CondolenceEventRepository;
 import com.j2s.attendance.repository.HolidayRepository;
 import com.j2s.attendance.repository.LeaveGrantRepository;
+import com.j2s.attendance.repository.LeaveRequestRepository;
 import com.j2s.attendance.repository.LeaveUsageRepository;
 import com.j2s.attendance.repository.WorkerRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +44,7 @@ class LeaveMemberServiceTest {
     @Mock private LeaveGrantRepository grantRepository;
     @Mock private CondolenceEventRepository condolenceEventRepository;
     @Mock private HolidayRepository holidayRepository;
+    @Mock private LeaveRequestRepository requestRepository;
 
     private LeaveMemberService service;
 
@@ -51,7 +53,7 @@ class LeaveMemberServiceTest {
         BusinessDayCalendar calendar = new BusinessDayCalendar(
                 holidayRepository, new WorkHourPolicy("09:00", "18:00", "19:00", "12:00", "13:00"));
         service = new LeaveMemberService(workerRepository, absenceRepository, usageRepository,
-                grantRepository, condolenceEventRepository, calendar);
+                grantRepository, condolenceEventRepository, requestRepository, calendar);
 
         lenient().when(holidayRepository.findByDateBetweenOrderByDateAsc(any(), any())).thenReturn(List.of());
         lenient().when(absenceRepository.save(any())).thenAnswer(call -> call.getArgument(0));

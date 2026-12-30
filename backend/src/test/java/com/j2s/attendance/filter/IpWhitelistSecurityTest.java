@@ -40,6 +40,23 @@ class IpWhitelistSecurityTest {
     private QrService qrService;
 
     @Test
+    void 경로를_인코딩해도_IP_검사를_건너뛸_수_없다() throws Exception {
+        when(ipWhitelistService.isAllowed(anyString())).thenReturn(false);
+
+        mockMvc.perform(get(java.net.URI.create("/api/%71r/generate"))).andExpect(status().isForbidden());
+        mockMvc.perform(get(java.net.URI.create("/api/%6biosk/leaves/me"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void 휴가_등록_API도_허용되지_않은_IP면_403이다() throws Exception {
+        when(ipWhitelistService.isAllowed(anyString())).thenReturn(false);
+
+        mockMvc.perform(get("/api/kiosk/leaves/me"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("IP_NOT_ALLOWED"));
+    }
+
+    @Test
     void 허용되지_않은_IP의_QR_요청은_CORS_헤더와_함께_403_JSON으로_거부된다() throws Exception {
         when(ipWhitelistService.isAllowed(anyString())).thenReturn(false);
 

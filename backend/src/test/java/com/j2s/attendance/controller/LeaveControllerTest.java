@@ -5,7 +5,9 @@ import com.j2s.attendance.dto.LeaveGrantRunDto;
 import com.j2s.attendance.entity.Worker;
 import com.j2s.attendance.service.IpWhitelistService;
 import com.j2s.attendance.service.LeaveGrantService;
+import com.j2s.attendance.service.LeaveKioskAuthService;
 import com.j2s.attendance.service.LeaveMemberService;
+import com.j2s.attendance.service.LeaveRequestService;
 import com.j2s.attendance.service.LeaveService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +49,10 @@ class LeaveControllerTest {
     private LeaveService leaveService;
     @MockBean
     private LeaveGrantService grantService;
+    @MockBean
+    private LeaveRequestService requestService;
+    @MockBean
+    private LeaveKioskAuthService kioskAuthService;
     /** SecurityConfig 가 IpWhitelistFilter 를 거쳐 이 빈을 필요로 한다 */
     @MockBean
     private IpWhitelistService ipWhitelistService;
@@ -63,6 +69,20 @@ class LeaveControllerTest {
     void 로그인하지_않으면_401이다() throws Exception {
         mockMvc.perform(get("/api/admin/leaves/members"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void 신청_승인과_PIN_발급은_로그인하지_않으면_401이다() throws Exception {
+        mockMvc.perform(post("/api/admin/leaves/requests/1/approve")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/leaves/members/1/pin")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void 반려_사유가_없으면_400이다() throws Exception {
+        mockMvc.perform(post("/api/admin/leaves/requests/1/reject").session(login())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("반려 사유를 입력해주세요."));
     }
 
     @Test
