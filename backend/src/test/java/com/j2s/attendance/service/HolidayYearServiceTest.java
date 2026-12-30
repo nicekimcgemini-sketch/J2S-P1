@@ -39,7 +39,8 @@ class HolidayYearServiceTest {
     @Test
     void 이미_등록된_날짜는_빼고_등록한다() {
         LocalDate newYear = LocalDate.of(2027, 1, 1);
-        when(holidayRepository.existsByDate(any())).thenAnswer(inv -> newYear.equals(inv.getArgument(0)));
+        when(holidayRepository.findByDateBetweenOrderByDateAsc(newYear, LocalDate.of(2027, 12, 31)))
+                .thenReturn(List.of(Holiday.builder().date(newYear).name("신정").build()));
 
         assertThat(service.registerOnce(2027)).isEqualTo(23);
 
