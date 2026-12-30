@@ -26,6 +26,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -178,11 +179,18 @@ public class LeaveController {
         return ResponseEntity.ok(leaveService.historyOf(id, year));
     }
 
-    /** 부여·소멸 일괄 처리. 같은 날짜로 여러 번 실행해도 중복 부여하지 않는다. */
+    /**
+     * 부여·소멸 일괄 처리. 평소에는 매일 자동으로 실행된다. 같은 날짜로 여러 번 실행해도 중복 부여하지 않는다.
+     * 미래 날짜를 받으면 아직 발생하지 않은 휴가까지 잔여로 잡히므로 거부한다.
+     */
     @PostMapping("/grants/run")
     public ResponseEntity<LeaveGrantRunDto> runGrants(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
-        return ResponseEntity.ok(grantService.run(asOf == null ? LocalDate.now() : asOf));
+        LocalDate today = LocalDate.now();
+        if (asOf != null && asOf.isAfter(today)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "기준일은 오늘까지만 선택할 수 있습니다.");
+        }
+        return ResponseEntity.ok(grantService.run(asOf == null ? today : asOf));
     }
 
     private int yearOrNow(Integer year) {

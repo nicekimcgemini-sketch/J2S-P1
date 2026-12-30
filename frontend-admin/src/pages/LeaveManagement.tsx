@@ -178,12 +178,13 @@ export default function LeaveManagement() {
       <Panel title="부여·소멸 처리" padded>
         <div className="flex flex-wrap items-center gap-2">
           <label className="text-xs text-slate-500" htmlFor="asOf">기준일</label>
-          <input id="asOf" type="date" className={inputClass} value={asOf} onChange={e => setAsOf(e.target.value)} />
+          <input id="asOf" type="date" className={inputClass} max={today()} value={asOf} onChange={e => setAsOf(e.target.value)} />
           <Button variant="ok" onClick={handleRun} disabled={working || !asOf}>
             <RefreshCw className="h-3.5 w-3.5" /> 실행
           </Button>
         </div>
         <p className="mt-2.5 text-xs text-slate-500">
+          매일 자동으로 실행되므로 평소에는 누르지 않아도 됩니다. 입사일을 방금 입력한 직원에게 바로 부여할 때 쓰세요.
           기준일까지의 월차(전월 재직분)와 여름휴가(1/1·4/1·7/1·10/1 재직분)를 부여하고, 사용기한이 지났거나
           퇴사일이 지난 미사용분을 소멸 처리합니다. 같은 날짜로 여러 번 실행해도 중복 부여되지 않습니다.
         </p>

@@ -24,6 +24,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -121,14 +122,23 @@ class LeaveControllerTest {
 
     @Test
     void 부여_처리는_asOf_를_주면_그_날짜로_실행한다() throws Exception {
-        when(grantService.run(LocalDate.parse("2027-12-31")))
-                .thenReturn(new LeaveGrantRunDto(LocalDate.parse("2027-12-31"), 8, 3, 0, 0));
+        when(grantService.run(LocalDate.parse("2026-01-31")))
+                .thenReturn(new LeaveGrantRunDto(LocalDate.parse("2026-01-31"), 8, 3, 0, 0));
 
         mockMvc.perform(post("/api/admin/leaves/grants/run")
-                        .param("asOf", "2027-12-31").session(login()))
+                        .param("asOf", "2026-01-31").session(login()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.monthlyGranted").value(8));
 
-        verify(grantService).run(eq(LocalDate.parse("2027-12-31")));
+        verify(grantService).run(eq(LocalDate.parse("2026-01-31")));
+    }
+
+    @Test
+    void 부여_처리는_미래_날짜를_거부한다() throws Exception {
+        mockMvc.perform(post("/api/admin/leaves/grants/run")
+                        .param("asOf", LocalDate.now().plusDays(1).toString()).session(login()))
+                .andExpect(status().isBadRequest());
+
+        verify(grantService, never()).run(any());
     }
 }
