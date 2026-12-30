@@ -54,7 +54,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/devices/**").permitAll()          // 기기 등록/상태조회는 인증 불필요
                 .requestMatchers("/api/attendance/**").permitAll()       // 출퇴근 체크는 기기ID로 검증
                 .requestMatchers("/api/qr/**").permitAll()               // QR 생성은 IP 필터로 제어
-                .requestMatchers("/api/kiosk/**").permitAll()            // 현장 PC 휴가 등록: IP 필터 + PIN 토큰
+                .requestMatchers("/api/kiosk/**").permitAll()            // 휴가 등록은 PIN 토큰으로 검증
                 .requestMatchers(HttpMethod.POST, "/api/admin/login").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()

@@ -28,9 +28,6 @@ const day = (iso: string) => format(parseISO(iso), 'M월 d일 (EEE)', { locale: 
 
 function messageOf(err: any, fallback: string): string {
   const data = err?.response?.data;
-  if (data?.code === 'IP_NOT_ALLOWED') {
-    return `이 PC에서는 휴가를 등록할 수 없습니다. 관리자에게 이 PC의 IP(${data.ip})를 알려주세요.`;
-  }
   if (!err?.response) return '서버에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도해주세요.';
   return data?.message || fallback;
 }

@@ -312,7 +312,7 @@ export interface LeaveApplication {
 
 const leaveToken = (token: string) => ({ headers: { 'X-Leave-Token': token } });
 
-/** 현장 PC 휴가 등록. 허용 IP 검사가 접속 IP 에 의존하므로 QR 처럼 백엔드로 직접 호출한다 */
+/** 직원 휴가 등록 (PIN 인증, 접속 IP 제한 없음). 쿠키를 쓰지 않으므로 백엔드로 직접 호출한다 */
 export const leaveKioskApi = {
   login: (employeeNo: string, pin: string) =>
     api.post<LeaveKioskSession>('/kiosk/leaves/login', { employeeNo, pin }).then(r => r.data),

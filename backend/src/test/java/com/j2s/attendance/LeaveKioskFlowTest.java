@@ -67,7 +67,7 @@ class LeaveKioskFlowTest {
 
     @BeforeEach
     void setUp() {
-        when(ipWhitelistService.isAllowed(anyString())).thenReturn(true);
+        when(ipWhitelistService.isAllowed(anyString())).thenReturn(false);   // 휴가 등록은 IP 와 무관하게 동작해야 한다
         holidays.deleteAll();   // 실행 날짜에 따라 결과가 달라지지 않게 한다
         leaveDay = LocalDate.now();
         while (leaveDay.getDayOfWeek() == DayOfWeek.SATURDAY || leaveDay.getDayOfWeek() == DayOfWeek.SUNDAY) {
@@ -146,6 +146,16 @@ class LeaveKioskFlowTest {
         login(NEW_PIN).andExpect(status().isTooManyRequests());
 
         login(issuePin()).andExpect(status().isOk());
+    }
+
+    @Test
+    void 잠금이_풀린_뒤에도_계속_틀리면_더_오래_잠긴다() throws Exception {
+        readyToken();
+        for (int i = 0; i < 5; i++) login("000000");
+        pins.findAll().forEach(p -> { p.setLockedUntil(LocalDateTime.now().minusSeconds(1)); pins.save(p); });
+        for (int i = 0; i < 5; i++) login("000000");
+
+        assertThat(pins.findAll().get(0).getLockedUntil()).isAfter(LocalDateTime.now().plusMinutes(18));
     }
 
     @Test

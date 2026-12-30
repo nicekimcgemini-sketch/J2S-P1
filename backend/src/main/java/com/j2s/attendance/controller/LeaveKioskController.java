@@ -10,7 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * 현장 PC의 휴가 등록 화면. IpWhitelistFilter 가 허용 IP 로 제한하고,
+ * 직원의 휴가 등록 화면. 접속 IP 는 제한하지 않으며,
  * 로그인 외의 요청은 PIN 인증으로 받은 토큰이 있어야 한다. 항상 토큰 주인의 데이터만 다룬다.
  */
 @RestController

@@ -4,8 +4,8 @@ import { LeavePinStatus, leaveApi } from '../services/api';
 import { AlertBanner, Button, Panel } from './dashboard';
 
 function describe(status: LeavePinStatus): string {
-  if (!status.issued) return '아직 발급하지 않았습니다. 발급해야 현장 PC에서 휴가를 신청할 수 있습니다.';
-  if (status.locked) return 'PIN을 여러 번 틀려 잠겨 있습니다. 10분 뒤 풀리며, 다시 발급하면 바로 풀립니다.';
+  if (!status.issued) return '아직 발급하지 않았습니다. 발급해야 직원이 휴가를 신청할 수 있습니다.';
+  if (status.locked) return 'PIN을 여러 번 틀려 잠겨 있습니다. 시간이 지나면 풀리며, 다시 발급하면 바로 풀립니다.';
   if (status.mustChange) return '임시 PIN을 발급했습니다. 직원이 아직 새 PIN으로 바꾸지 않았습니다.';
   return '직원이 본인 PIN을 쓰고 있습니다.';
 }

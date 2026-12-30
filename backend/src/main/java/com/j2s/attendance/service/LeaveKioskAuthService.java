@@ -39,6 +39,7 @@ public class LeaveKioskAuthService {
 
     static final int MAX_FAILURES = 5;
     static final Duration LOCK_TIME = Duration.ofMinutes(10);
+    static final Duration MAX_LOCK_TIME = Duration.ofHours(24);
     static final Duration SESSION_IDLE = Duration.ofMinutes(5);
 
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -91,18 +92,17 @@ public class LeaveKioskAuthService {
         LeavePin pin = pinRepository.findForUpdate(worker.getId()).orElseThrow(this::invalidCredentials);
 
         if (pin.isLockedAt(now)) {
-            throw locked();
+            throw locked(pin, now);
         }
         if (!passwordEncoder.matches(rawPin, pin.getPinHash())) {
             pin.setFailedAttempts(pin.getFailedAttempts() + 1);
-            boolean lock = pin.getFailedAttempts() >= MAX_FAILURES;
+            boolean lock = pin.getFailedAttempts() % MAX_FAILURES == 0;
             if (lock) {
-                pin.setFailedAttempts(0);
-                pin.setLockedUntil(now.plus(LOCK_TIME));
-                log.warn("휴가 PIN {}회 오류로 잠금: workerId={}", MAX_FAILURES, worker.getId());
+                pin.setLockedUntil(now.plus(lockTime(pin.getFailedAttempts())));
+                log.warn("휴가 PIN 연속 {}회 오류로 잠금: workerId={}", pin.getFailedAttempts(), worker.getId());
             }
             pinRepository.save(pin);
-            throw lock ? locked() : invalidCredentials();
+            throw lock ? locked(pin, now) : invalidCredentials();
         }
         if (worker.getResignedOn() != null && now.toLocalDate().isAfter(worker.getResignedOn())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "퇴사 처리된 사번입니다. 관리자에게 문의해주세요.");
@@ -198,10 +198,21 @@ public class LeaveKioskAuthService {
                 "사번 또는 PIN이 올바르지 않습니다. PIN이 없거나 잊었다면 관리자에게 발급을 요청해주세요.");
     }
 
-    private ResponseStatusException locked() {
+    /**
+     * 5회 연속 오류마다 10분 → 20분 → 40분 … 최대 24시간. 접속 IP 를 제한하지 않아 누구나 시도할 수 있으므로
+     * 6자리 PIN 을 오래 두고 맞혀 보는 것을 막는다. 로그인에 성공하거나 PIN 을 재발급하면 처음부터 다시 센다.
+     */
+    static Duration lockTime(int consecutiveFailures) {
+        int doublings = Math.min(consecutiveFailures / MAX_FAILURES - 1, 10);
+        Duration time = LOCK_TIME.multipliedBy(1L << doublings);
+        return time.compareTo(MAX_LOCK_TIME) > 0 ? MAX_LOCK_TIME : time;
+    }
+
+    private ResponseStatusException locked(LeavePin pin, LocalDateTime now) {
+        long minutes = Duration.between(now, pin.getLockedUntil()).plusSeconds(59).toMinutes();
         return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                "PIN을 %d회 잘못 입력해 %d분간 잠겼습니다. 급하면 관리자에게 초기화를 요청해주세요."
-                        .formatted(MAX_FAILURES, LOCK_TIME.toMinutes()));
+                "PIN을 여러 번 잘못 입력해 잠겼습니다. %d분 뒤에 다시 시도하거나 관리자에게 초기화를 요청해주세요."
+                        .formatted(minutes));
     }
 
     private ResponseStatusException sessionExpired() {

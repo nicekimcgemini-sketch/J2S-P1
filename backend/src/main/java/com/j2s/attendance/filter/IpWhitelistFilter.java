@@ -19,8 +19,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * /api/qr/**, /api/kiosk/** 경로는 화이트리스트 IP에서만 접근 허용
- * 현장 지정 PC에서만 QR 화면과 휴가 등록 화면을 쓰도록 제한
+ * /api/qr/** 경로는 화이트리스트 IP에서만 접근 허용
+ * 현장 지정 PC에서만 QR 화면에 접근하도록 제한 (휴가 등록 /api/kiosk/** 은 PIN 으로만 보호하고 IP 는 보지 않는다)
  */
 @Slf4j
 @Component
@@ -40,10 +40,10 @@ public class IpWhitelistFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         // 라우팅과 같은 디코딩된 경로로 판단한다 — 원본 URI 로 보면 /api/%71r 처럼 인코딩해 검사를 건너뛸 수 있다
         String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
-        if (path.startsWith("/api/qr") || path.startsWith("/api/kiosk")) {
+        if (path.startsWith("/api/qr")) {
             String clientIp = extractClientIp(request);
             if (!ipWhitelistService.isAllowed(clientIp)) {
-                log.warn("허용되지 않은 IP에서 현장 PC 화면 접근 시도: {}", clientIp);
+                log.warn("허용되지 않은 IP에서 QR 접근 시도: {}", clientIp);
                 // QR 화면이 오류 화면에 이 PC 의 IP 를 보여줘 관리자가 허용 IP 로 등록할 수 있게 한다
                 Map<String, String> body = new LinkedHashMap<>();
                 body.put("code", IP_NOT_ALLOWED);

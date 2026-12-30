@@ -44,16 +44,6 @@ class IpWhitelistSecurityTest {
         when(ipWhitelistService.isAllowed(anyString())).thenReturn(false);
 
         mockMvc.perform(get(java.net.URI.create("/api/%71r/generate"))).andExpect(status().isForbidden());
-        mockMvc.perform(get(java.net.URI.create("/api/%6biosk/leaves/me"))).andExpect(status().isForbidden());
-    }
-
-    @Test
-    void 휴가_등록_API도_허용되지_않은_IP면_403이다() throws Exception {
-        when(ipWhitelistService.isAllowed(anyString())).thenReturn(false);
-
-        mockMvc.perform(get("/api/kiosk/leaves/me"))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("IP_NOT_ALLOWED"));
     }
 
     @Test
