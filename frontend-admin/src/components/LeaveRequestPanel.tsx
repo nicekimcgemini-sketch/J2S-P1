@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { Check, X } from 'lucide-react';
-import { LeaveRequestItem, leaveApi } from '../services/api';
+import { AdminSession, LeaveRequestItem, leaveApi } from '../services/api';
 import { CONDOLENCE_LABELS } from '../services/leaveRules';
 import { AlertBanner, Button, Panel, inputClass } from './dashboard';
 import { LEAVE_TYPE_LABEL, leavePeriod } from './leave';
 
 /** 직원이 현장 PC에서 낸 휴가 신청의 승인·반려. 승인하면 onChanged 로 현황을 다시 읽게 한다 */
 export default function LeaveRequestPanel({ onChanged }: { onChanged: () => void }) {
+  const { role } = useOutletContext<AdminSession>();
   const [requests, setRequests] = useState<LeaveRequestItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [working, setWorking] = useState(false);
@@ -45,7 +47,7 @@ export default function LeaveRequestPanel({ onChanged }: { onChanged: () => void
     <Panel title={loaded ? `승인 대기 ${requests.length}건` : '승인 대기'}>
       {error && <div className="p-3"><AlertBanner>{error}</AlertBanner></div>}
       {requests.length === 0 && loaded && (
-        <p className="px-4 py-5 text-center text-[13px] text-slate-500">승인을 기다리는 휴가 신청이 없습니다.</p>
+        <p className="px-4 py-5 text-center text-[13px] text-slate-500">{role === 'AA' ? '내가 승인을 맡은 직원의 대기 중인 신청이 없습니다.' : '승인을 기다리는 휴가 신청이 없습니다.'}</p>
       )}
       <ul>
         {requests.map(r => (

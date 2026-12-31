@@ -2,6 +2,7 @@ package com.j2s.attendance.filter;
 
 import com.j2s.attendance.config.SecurityConfig;
 import com.j2s.attendance.controller.QrController;
+import com.j2s.attendance.service.AaService;
 import com.j2s.attendance.service.IpWhitelistService;
 import com.j2s.attendance.service.QrService;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,8 @@ class IpWhitelistSecurityTest {
 
     @MockBean
     private IpWhitelistService ipWhitelistService;
+    @MockBean
+    private AaService aaService;
     @MockBean
     private QrService qrService;
 

@@ -15,12 +15,12 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
     setError('');
-    const session = await authApi.login(username, password);
-    setLoading(false);
-    if (session) {
+    try {
+      await authApi.login(username, password);
       navigate('/admin/employees', { replace: true });
-    } else {
-      setError('아이디 또는 비밀번호가 올바르지 않습니다.');
+    } catch (err: any) {
+      setError(err?.response?.data?.message || '서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.');
+      setLoading(false);
     }
   };
 
@@ -41,7 +41,7 @@ export default function Login() {
 
         <input
           className={inputClassLg}
-          placeholder="아이디"
+          placeholder="아이디 (AA는 사번)"
           value={username}
           onChange={e => setUsername(e.target.value)}
           autoFocus

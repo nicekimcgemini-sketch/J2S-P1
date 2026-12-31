@@ -64,6 +64,10 @@ public class LeaveRequest {
     @Column(name = "decided_at")
     private LocalDateTime decidedAt;
 
+    /** 승인·반려한 사람 — 파트장은 admin, AA 는 사번. 이 기능 이전 기록이나 본인 취소는 null */
+    @Column(name = "decided_by", length = 50)
+    private String decidedBy;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

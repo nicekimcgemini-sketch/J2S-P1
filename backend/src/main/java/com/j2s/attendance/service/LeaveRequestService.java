@@ -22,6 +22,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 직원의 휴가 신청과 관리자 승인. 신청할 때 미리 검증하지만 차감은 하지 않고,
@@ -31,9 +32,12 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LeaveRequestService {
 
+    static final String PART_LEADER = "admin";
+
     private final LeaveRequestRepository requestRepository;
     private final WorkerRepository workerRepository;
     private final LeaveService leaveService;
+    private final AaService aaService;
     private final Clock clock;
 
     // --- 직원 ---
@@ -115,17 +119,24 @@ public class LeaveRequestService {
         close(request, LeaveRequestStatus.CANCELED);
     }
 
-    // --- 관리자 ---
+    // --- 관리자. approver 는 AA 의 사번이고 파트장이면 null ---
 
     @Transactional(readOnly = true)
-    public List<LeaveRequestDto> getByStatus(LeaveRequestStatus status) {
-        return requestRepository.findByStatusWithWorker(status).stream().map(LeaveRequestDto::from).toList();
+    public List<LeaveRequestDto> getByStatus(LeaveRequestStatus status, String approver) {
+        List<LeaveRequest> requests = requestRepository.findByStatusWithWorker(status);
+        if (approver != null) {
+            Set<Long> mine = aaService.findActive(approver)
+                    .map(aa -> aaService.approvableWorkerIds(aa.workerId()))
+                    .orElse(Set.of());
+            requests = requests.stream().filter(r -> mine.contains(r.getWorker().getId())).toList();
+        }
+        return requests.stream().map(LeaveRequestDto::from).toList();
     }
 
     /** 승인 시점의 잔여·날짜로 다시 검증한다. 쓸 수 없게 됐으면 오류를 내고 신청은 대기 상태로 남는다. */
     @Transactional
-    public LeaveRequestDto approve(Long requestId) {
-        LeaveRequest request = requestRepository.findForUpdate(requestId).orElseThrow(this::notFound);
+    public LeaveRequestDto approve(Long requestId, String approver) {
+        LeaveRequest request = findForDecision(requestId, approver);
         close(request, LeaveRequestStatus.APPROVED);
 
         Long workerId = request.getWorker().getId();
@@ -140,11 +151,18 @@ public class LeaveRequestService {
     }
 
     @Transactional
-    public LeaveRequestDto reject(Long requestId, String reason) {
-        LeaveRequest request = requestRepository.findForUpdate(requestId).orElseThrow(this::notFound);
+    public LeaveRequestDto reject(Long requestId, String reason, String approver) {
+        LeaveRequest request = findForDecision(requestId, approver);
         close(request, LeaveRequestStatus.REJECTED);
         request.setRejectReason(reason.trim());
         return LeaveRequestDto.from(request);
+    }
+
+    private LeaveRequest findForDecision(Long requestId, String approver) {
+        LeaveRequest request = requestRepository.findForUpdate(requestId).orElseThrow(this::notFound);
+        aaService.requireCanApprove(approver, request.getWorker().getId());
+        request.setDecidedBy(approver == null ? PART_LEADER : approver);
+        return request;
     }
 
     private void close(LeaveRequest request, LeaveRequestStatus status) {

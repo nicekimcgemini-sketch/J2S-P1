@@ -15,6 +15,8 @@ import com.j2s.attendance.entity.CondolenceEvent;
 import com.j2s.attendance.entity.LeaveRequestStatus;
 import com.j2s.attendance.entity.LeaveUsage;
 import com.j2s.attendance.entity.Worker;
+import com.j2s.attendance.filter.AaSessionFilter;
+import com.j2s.attendance.service.AaService;
 import com.j2s.attendance.service.LeaveGrantService;
 import com.j2s.attendance.service.LeaveKioskAuthService;
 import com.j2s.attendance.service.LeaveMemberService;
@@ -25,6 +27,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -33,7 +36,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 휴가관리 (관리자 전용 — {@code /api/admin/**} 는 SecurityConfig 가 ROLE_ADMIN 으로 막는다).
+ * 휴가관리 (파트장·AA — {@code /api/admin/**} 는 SecurityConfig 가 막는다).
+ *
+ * <p>휴가를 확정하거나 되돌리는 요청(승인·반려·직접 등록·취소·초기화)은 AA 라면 맡은 AP 에게만 할 수 있다.
  *
  * <p>대상 명부는 기기관리와 같은 작업자다. {@code {id}} 는 작업자 id.
  */
@@ -47,6 +52,7 @@ public class LeaveController {
     private final LeaveGrantService grantService;
     private final LeaveRequestService requestService;
     private final LeaveKioskAuthService kioskAuthService;
+    private final AaService aaService;
 
     // --- 명부 ---
 
@@ -70,7 +76,8 @@ public class LeaveController {
 
     /** 휴가 기록 초기화 — 부여·사용·경조사·결근을 지우고 입사일·퇴사일을 비운다 (작업자는 남는다) */
     @DeleteMapping("/members/{id}/leave-data")
-    public ResponseEntity<Void> resetLeaveData(@PathVariable Long id) {
+    public ResponseEntity<Void> resetLeaveData(@PathVariable Long id, Authentication authentication) {
+        aaService.requireCanApprove(approver(authentication), id);
         memberService.resetLeaveData(id);
         return ResponseEntity.noContent().build();
     }
@@ -90,21 +97,23 @@ public class LeaveController {
 
     // --- 직원 신청 승인 ---
 
+    /** AA 에게는 승인을 맡은 AP 의 신청만 보인다 */
     @GetMapping("/requests")
     public ResponseEntity<List<LeaveRequestDto>> getRequests(
-            @RequestParam(defaultValue = "PENDING") LeaveRequestStatus status) {
-        return ResponseEntity.ok(requestService.getByStatus(status));
+            @RequestParam(defaultValue = "PENDING") LeaveRequestStatus status, Authentication authentication) {
+        return ResponseEntity.ok(requestService.getByStatus(status, approver(authentication)));
     }
 
     @PostMapping("/requests/{requestId}/approve")
-    public ResponseEntity<LeaveRequestDto> approve(@PathVariable Long requestId) {
-        return ResponseEntity.ok(requestService.approve(requestId));
+    public ResponseEntity<LeaveRequestDto> approve(@PathVariable Long requestId, Authentication authentication) {
+        return ResponseEntity.ok(requestService.approve(requestId, approver(authentication)));
     }
 
     @PostMapping("/requests/{requestId}/reject")
     public ResponseEntity<LeaveRequestDto> reject(@PathVariable Long requestId,
-                                                  @Valid @RequestBody LeaveRejectRequestDto request) {
-        return ResponseEntity.ok(requestService.reject(requestId, request.reason()));
+                                                  @Valid @RequestBody LeaveRejectRequestDto request,
+                                                  Authentication authentication) {
+        return ResponseEntity.ok(requestService.reject(requestId, request.reason(), approver(authentication)));
     }
 
     // --- 결근 ---
@@ -129,13 +138,17 @@ public class LeaveController {
     // --- 휴가 사용 ---
 
     @PostMapping("/members/{id}/usages")
-    public ResponseEntity<LeaveUsage> use(@PathVariable Long id, @Valid @RequestBody LeaveUsageRequestDto request) {
+    public ResponseEntity<LeaveUsage> use(@PathVariable Long id, @Valid @RequestBody LeaveUsageRequestDto request,
+                                          Authentication authentication) {
+        aaService.requireCanApprove(approver(authentication), id);
         return ResponseEntity.status(HttpStatus.CREATED).body(leaveService.use(id, request));
     }
 
     @DeleteMapping("/members/{id}/usages")
     public ResponseEntity<Void> cancel(@PathVariable Long id,
-                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                       Authentication authentication) {
+        aaService.requireCanApprove(approver(authentication), id);
         leaveService.cancel(id, date);
         return ResponseEntity.noContent().build();
     }
@@ -149,13 +162,17 @@ public class LeaveController {
 
     @PostMapping("/members/{id}/condolence-events")
     public ResponseEntity<List<LeaveUsage>> useCondolence(@PathVariable Long id,
-                                                          @Valid @RequestBody CondolenceLeaveRequestDto request) {
+                                                          @Valid @RequestBody CondolenceLeaveRequestDto request,
+                                                          Authentication authentication) {
+        aaService.requireCanApprove(approver(authentication), id);
         return ResponseEntity.status(HttpStatus.CREATED).body(leaveService.useCondolence(id, request));
     }
 
     @PostMapping("/members/{id}/condolence-events/{eventId}/days")
     public ResponseEntity<LeaveUsage> addCondolenceDay(@PathVariable Long id, @PathVariable Long eventId,
-                                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+                                                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                                       Authentication authentication) {
+        aaService.requireCanApprove(approver(authentication), id);
         return ResponseEntity.status(HttpStatus.CREATED).body(leaveService.addCondolenceDay(id, eventId, date));
     }
 
@@ -191,6 +208,11 @@ public class LeaveController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "기준일은 오늘까지만 선택할 수 있습니다.");
         }
         return ResponseEntity.ok(grantService.run(asOf == null ? today : asOf));
+    }
+
+    /** AA 면 사번, 파트장이면 null */
+    private static String approver(Authentication authentication) {
+        return AaSessionFilter.isAa(authentication) ? authentication.getName() : null;
     }
 
     private int yearOrNow(Integer year) {

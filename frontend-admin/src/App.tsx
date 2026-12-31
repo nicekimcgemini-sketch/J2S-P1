@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BrowserRouter, Routes, Route, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, NavLink, Navigate, Outlet, useNavigate, useOutletContext } from 'react-router-dom';
 import { Clock, LogOut, RotateCw } from 'lucide-react';
 import KioskHome from './pages/KioskHome';
 import LeaveKiosk from './pages/LeaveKiosk';
@@ -13,6 +13,8 @@ import Holidays from './pages/Holidays';
 import LeaveManagement from './pages/LeaveManagement';
 import IpWhitelist from './pages/IpWhitelist';
 import Login from './pages/Login';
+import RoleManagement from './pages/RoleManagement';
+import ChangePassword from './pages/ChangePassword';
 import {
   ADMIN_SESSION_EXPIRED_EVENT,
   authApi,
@@ -23,6 +25,7 @@ import {
 function RequireAdmin() {
   // undefined = 서버 세션 확인 중
   const [session, setSession] = useState<AdminSession | null>();
+  const [changingPassword, setChangingPassword] = useState(false);
 
   useEffect(() => {
     authApi.me().then(setSession);
@@ -38,7 +41,28 @@ function RequireAdmin() {
   if (!session) {
     return <Navigate to="/admin/login" replace />;
   }
-  return <AdminLayout session={session} />;
+  if (session.mustChangePassword || changingPassword) {
+    return (
+      <ChangePassword
+        forced={session.mustChangePassword}
+        onDone={async () => { setSession(await authApi.me()); setChangingPassword(false); }}
+        onCancel={async () => {
+          if (session.mustChangePassword) {
+            await authApi.logout();
+            setSession(null);
+          }
+          setChangingPassword(false);
+        }}
+      />
+    );
+  }
+  return <AdminLayout session={session} onChangePassword={() => setChangingPassword(true)} />;
+}
+
+/** 파트장만 볼 수 있는 화면 (서버도 같은 조건으로 막는다) */
+function PartLeaderOnly({ children }: { children: JSX.Element }) {
+  const { role } = useOutletContext<AdminSession>();
+  return role === 'PART_LEADER' ? children : <Navigate to="/admin/employees" replace />;
 }
 
 /**
@@ -102,16 +126,17 @@ function Clock24() {
   );
 }
 
-const navItems = [
+const navItems: { to: string; label: string; partLeaderOnly?: boolean }[] = [
   { to: '/admin/employees', label: '직원관리' },
   { to: '/admin/logs', label: '출퇴근 통계' },
   { to: '/admin/summary', label: '근태 요약' },
   { to: '/admin/leaves', label: '휴가관리' },
   { to: '/admin/ip-whitelist', label: '허용 IP 관리' },
   { to: '/admin/holidays', label: '공휴일 관리' },
-] as const;
+  { to: '/admin/roles', label: '권한 관리', partLeaderOnly: true },
+];
 
-function AdminLayout({ session }: { session: AdminSession }) {
+function AdminLayout({ session, onChangePassword }: { session: AdminSession; onChangePassword: () => void }) {
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -138,7 +163,7 @@ function AdminLayout({ session }: { session: AdminSession }) {
           </NavLink>
 
           <nav className="flex flex-1 items-stretch gap-7 overflow-x-auto">
-            {navItems.map(item => (
+            {navItems.filter(item => !item.partLeaderOnly || session.role === 'PART_LEADER').map(item => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -158,7 +183,18 @@ function AdminLayout({ session }: { session: AdminSession }) {
 
           <div className="flex items-center gap-3">
             <SessionCountdown timeoutSeconds={session.sessionTimeoutSeconds} onExpired={handleExpired} />
-            <span className="hidden xl:flex"><Clock24 /></span>
+            <span className="hidden 2xl:flex"><Clock24 /></span>
+            {session.role === 'AA' ? (
+              <button
+                onClick={onChangePassword}
+                title="비밀번호 변경"
+                className="whitespace-nowrap text-[13px] font-semibold text-slate-900 underline-offset-4 hover:underline"
+              >
+                {session.displayName} <span className="font-normal text-slate-500">AA</span>
+              </button>
+            ) : (
+              <span className="whitespace-nowrap text-[13px] font-semibold text-slate-900">{session.displayName}</span>
+            )}
             <button
               onClick={handleLogout}
               className="flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold text-slate-700 transition-colors hover:text-slate-900"
@@ -171,7 +207,7 @@ function AdminLayout({ session }: { session: AdminSession }) {
       </header>
 
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col">
-        <Outlet />
+        <Outlet context={session} />
       </main>
     </div>
   );
@@ -199,6 +235,7 @@ export default function App() {
           <Route path="summary" element={<AttendanceSummary />} />
           <Route path="holidays" element={<Holidays />} />
           <Route path="leaves" element={<LeaveManagement />} />
+          <Route path="roles" element={<PartLeaderOnly><RoleManagement /></PartLeaderOnly>} />
         </Route>
       </Routes>
     </BrowserRouter>

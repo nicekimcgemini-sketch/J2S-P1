@@ -1,6 +1,8 @@
 package com.j2s.attendance.config;
 
+import com.j2s.attendance.filter.AaSessionFilter;
 import com.j2s.attendance.filter.IpWhitelistFilter;
+import com.j2s.attendance.service.AaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -19,6 +21,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
@@ -30,7 +33,7 @@ import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 /**
- * 관리자 인증은 서버 세션 기반이다.
+ * 관리자 인증은 서버 세션 기반이다. 파트장은 아래 인메모리 admin 계정(ROLE_ADMIN), AA 는 DB 계정(ROLE_AA, {@link AaService})이다.
  * POST /api/admin/login 으로 로그인하면 세션(Spring Session JDBC, 쿠키 __session)에 인증 정보가 저장되고,
  * server.servlet.session.timeout(기본 10분) 동안 관리자 API 요청이 없으면 세션이 만료돼 자동 로그아웃된다.
  */
@@ -43,7 +46,8 @@ public class SecurityConfig {
     private final IpWhitelistFilter ipWhitelistFilter;
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository securityContextRepository) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository securityContextRepository,
+                                           AaService aaService) throws Exception {
         http
             // 세션 쿠키가 SameSite=Strict 라 다른 사이트에서 쿠키를 실어 보낼 수 없어 CSRF 토큰은 쓰지 않는다
             .csrf(csrf -> csrf.disable())
@@ -57,7 +61,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/qr/**").permitAll()               // QR 생성은 IP 필터로 제어
                 .requestMatchers("/api/kiosk/**").permitAll()            // 휴가 등록은 PIN 토큰으로 검증
                 .requestMatchers(HttpMethod.POST, "/api/admin/login").permitAll()
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/admin/aa/**").hasRole("ADMIN")    // AA 지정·승인 권한 할당은 파트장만
+                .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "AA")
                 .anyRequest().authenticated()
             )
             // Basic 인증을 쓰지 않으므로 WWW-Authenticate 헤더 없이 401 만 돌려준다 (브라우저 기본 로그인 창 방지)
@@ -66,7 +71,8 @@ public class SecurityConfig {
                 .logoutRequestMatcher(new AntPathRequestMatcher("/api/admin/logout", "POST"))
                 .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
             )
-            .addFilterBefore(ipWhitelistFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(ipWhitelistFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new AaSessionFilter(aaService), AnonymousAuthenticationFilter.class);
 
         return http.build();
     }
@@ -91,7 +97,7 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    // TODO: 운영 환경에서는 DB 기반 UserDetailsService로 교체
+    /** 파트장 계정 */
     @Bean
     public UserDetailsService userDetailsService(PasswordEncoder encoder,
                                                  @Value("${app.admin.password}") String adminPassword) {

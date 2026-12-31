@@ -10,6 +10,7 @@ import {
   LeaveHistory,
   LeaveMember,
   LeaveType,
+  authApi,
   leaveApi,
 } from '../services/api';
 import { CONDOLENCE_REASONS } from '../services/leaveRules';
@@ -49,6 +50,8 @@ export default function EmployeeDetail() {
   const [balance, setBalance] = useState<LeaveBalance | null>(null);
   const [history, setHistory] = useState<LeaveHistory>({ grants: [], usages: [] });
   const [absences, setAbsences] = useState<Absence[]>([]);
+  /** AA 는 파트장이 맡긴 직원의 휴가만 등록·취소할 수 있다 */
+  const [canApprove, setCanApprove] = useState(false);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
@@ -65,11 +68,12 @@ export default function EmployeeDetail() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [person, bal, hist, abs] = await Promise.all([
+      const [person, bal, hist, abs, session] = await Promise.all([
         leaveApi.getMember(workerId),
         leaveApi.getBalance(workerId, year),
         leaveApi.getHistory(workerId, year),
         leaveApi.getAbsences(workerId),
+        authApi.me(),
       ]);
       setMember(person);
       setJoinedOn(person.joinedOn ?? '');
@@ -77,6 +81,7 @@ export default function EmployeeDetail() {
       setBalance(bal);
       setHistory(hist);
       setAbsences(abs);
+      setCanApprove(!!session && (session.approvableWorkerIds?.includes(workerId) ?? true));
     } catch (err: any) {
       setError(err?.response?.data?.message || '조회에 실패했습니다.');
     } finally {
@@ -186,13 +191,16 @@ export default function EmployeeDetail() {
       )}
 
       <Panel title="휴가 사용 등록" padded>
+        {!canApprove && (
+          <p className="mb-3 text-[13px] text-slate-700">이 직원의 휴가 승인 권한이 없어 등록·취소할 수 없습니다. 파트장에게 요청해주세요.</p>
+        )}
         <form onSubmit={handleUse} className="flex flex-wrap items-center gap-2">
           <select className={inputClass} value={leaveType} onChange={e => setLeaveType(e.target.value as LeaveType)} aria-label="휴가 종류">
             <option value="MONTHLY">월차</option>
             <option value="SUMMER">여름휴가</option>
           </select>
           <input type="date" className={inputClass} value={usedOn} onChange={e => setUsedOn(e.target.value)} aria-label="사용일" />
-          <Button type="submit" disabled={working || !usedOn}>
+          <Button type="submit" disabled={working || !canApprove || !usedOn}>
             <Plus className="h-3.5 w-3.5" /> 사용 등록
           </Button>
         </form>
@@ -212,7 +220,7 @@ export default function EmployeeDetail() {
           <input id="occurredOn" type="date" className={inputClass} value={occurredOn} onChange={e => setOccurredOn(e.target.value)} />
           <label className="text-xs text-slate-500" htmlFor="startOn">사용 시작일</label>
           <input id="startOn" type="date" className={inputClass} value={startOn} onChange={e => setStartOn(e.target.value)} />
-          <Button type="submit" variant="ghost" disabled={working || !occurredOn || !startOn}>
+          <Button type="submit" variant="ghost" disabled={working || !canApprove || !occurredOn || !startOn}>
             <Plus className="h-3.5 w-3.5" /> 경조휴가 등록
           </Button>
         </form>
@@ -313,7 +321,7 @@ export default function EmployeeDetail() {
                     <button
                       type="button"
                       title="사용 취소"
-                      disabled={working}
+                      disabled={working || !canApprove}
                       onClick={() => run(() => leaveApi.cancel(workerId, usage.usedOn), '사용 취소에 실패했습니다.')}
                       className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
                     >

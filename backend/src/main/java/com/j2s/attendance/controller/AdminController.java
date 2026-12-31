@@ -23,12 +23,12 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * 관리자 화면 전용 API (ROLE_ADMIN 필요)
+ * 관리자 화면 전용 API (파트장 ROLE_ADMIN 또는 AA ROLE_AA 필요)
  */
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'AA')")
 public class AdminController {
 
     private final DeviceService deviceService;

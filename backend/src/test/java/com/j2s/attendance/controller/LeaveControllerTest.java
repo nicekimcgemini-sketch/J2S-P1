@@ -3,6 +3,7 @@ package com.j2s.attendance.controller;
 import com.j2s.attendance.config.SecurityConfig;
 import com.j2s.attendance.dto.LeaveGrantRunDto;
 import com.j2s.attendance.entity.Worker;
+import com.j2s.attendance.service.AaService;
 import com.j2s.attendance.service.IpWhitelistService;
 import com.j2s.attendance.service.LeaveGrantService;
 import com.j2s.attendance.service.LeaveKioskAuthService;
@@ -46,6 +47,8 @@ class LeaveControllerTest {
 
     @MockBean
     private LeaveMemberService memberService;
+    @MockBean
+    private AaService aaService;
     @MockBean
     private LeaveService leaveService;
     @MockBean

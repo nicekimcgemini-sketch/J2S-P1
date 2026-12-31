@@ -33,18 +33,22 @@ adminHttp.interceptors.response.use(
 
 export interface AdminSession {
   username: string;
+  displayName: string;
+  /** 파트장은 모든 기능, AA 는 권한 관리를 뺀 기능 + 맡은 직원의 휴가 승인 */
+  role: 'PART_LEADER' | 'AA';
+  mustChangePassword: boolean;
+  /** 휴가를 승인·등록할 수 있는 직원. 파트장은 전원이라 null */
+  approvableWorkerIds: number[] | null;
   sessionTimeoutSeconds: number;
 }
 
 export const authApi = {
-  /** 아이디/비밀번호가 틀리면 null */
-  login: async (username: string, password: string): Promise<AdminSession | null> => {
-    try {
-      return (await adminHttp.post<AdminSession>('/admin/login', { username, password })).data;
-    } catch {
-      return null;
-    }
-  },
+  login: (username: string, password: string) =>
+    adminHttp.post<AdminSession>('/admin/login', { username, password }).then(r => r.data),
+
+  /** AA 본인의 비밀번호 변경 */
+  changePassword: (currentPassword: string, newPassword: string) =>
+    adminHttp.post('/admin/password', { currentPassword, newPassword }),
 
   /** 세션이 살아 있으면 세션 정보, 만료/미로그인이면 null */
   me: async (): Promise<AdminSession | null> => {
@@ -322,6 +326,27 @@ export const leaveKioskApi = {
   apply: (token: string, application: LeaveApplication) =>
     api.post<LeaveRequestItem>('/kiosk/leaves/requests', application, leaveToken(token)).then(r => r.data),
   cancel: (token: string, id: number) => api.delete(`/kiosk/leaves/requests/${id}`, leaveToken(token)),
+};
+
+export interface AaMember {
+  workerId: number;
+  name: string;
+  employeeNo: string;
+  mustChangePassword: boolean;
+  locked: boolean;
+  /** 휴가 승인을 맡은 AP */
+  approvalWorkerIds: number[];
+}
+
+/** AA 지정과 휴가 승인 권한 할당 (파트장 전용) */
+export const aaApi = {
+  getAll: () => adminHttp.get<AaMember[]>('/admin/aa').then(r => r.data),
+  /** 임시 비밀번호를 돌려준다 (다시 조회할 수 없음) */
+  designate: (workerId: number) => adminHttp.post<{ password: string }>(`/admin/aa/${workerId}`).then(r => r.data.password),
+  resetPassword: (workerId: number) =>
+    adminHttp.post<{ password: string }>(`/admin/aa/${workerId}/password`).then(r => r.data.password),
+  setApprovals: (workerId: number, workerIds: number[]) => adminHttp.put(`/admin/aa/${workerId}/approvals`, { workerIds }),
+  revoke: (workerId: number) => adminHttp.delete(`/admin/aa/${workerId}`),
 };
 
 export const leaveApi = {

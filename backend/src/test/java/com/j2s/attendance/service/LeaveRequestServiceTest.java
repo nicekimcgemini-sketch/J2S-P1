@@ -38,13 +38,14 @@ class LeaveRequestServiceTest {
     @Mock private LeaveRequestRepository requestRepository;
     @Mock private WorkerRepository workerRepository;
     @Mock private LeaveService leaveService;
+    @Mock private AaService aaService;
 
     private LeaveRequestService service;
     private Worker worker;
 
     @BeforeEach
     void setUp() {
-        service = new LeaveRequestService(requestRepository, workerRepository, leaveService,
+        service = new LeaveRequestService(requestRepository, workerRepository, leaveService, aaService,
                 Clock.fixed(TODAY.atTime(9, 0).atZone(KST).toInstant(), KST));
         worker = Worker.builder().id(1L).name("홍길동").employeeNo("S12345").joinedOn(LocalDate.parse("2027-01-04")).build();
         lenient().when(workerRepository.findById(1L)).thenReturn(Optional.of(worker));
@@ -117,7 +118,7 @@ class LeaveRequestServiceTest {
         LeaveRequest request = pending(LeaveType.MONTHLY, TUESDAY, TUESDAY);
         when(requestRepository.findForUpdate(7L)).thenReturn(Optional.of(request));
 
-        service.approve(7L);
+        service.approve(7L, null);
 
         assertThat(request.getStatus()).isEqualTo(LeaveRequestStatus.APPROVED);
         verify(leaveService).use(eq(1L), argThat(dto -> dto.type() == LeaveType.MONTHLY && dto.usedOn().equals(TUESDAY)));
@@ -129,7 +130,7 @@ class LeaveRequestServiceTest {
         request.setStatus(LeaveRequestStatus.APPROVED);
         when(requestRepository.findForUpdate(7L)).thenReturn(Optional.of(request));
 
-        assertThatThrownBy(() -> service.approve(7L))
+        assertThatThrownBy(() -> service.approve(7L, null))
                 .isInstanceOf(ResponseStatusException.class).hasMessageContaining("409");
         verifyNoInteractions(leaveService);
     }
