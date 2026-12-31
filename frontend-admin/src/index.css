@@ -1,38 +1,46 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  /* 참고 디자인(단풍 출근부 컨셉)에 세리프가 없어 본문과 같은 sans를 쓰되, 굵기로 위계를 낸다 */
-  --font-display: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
+  /* 시각·사번·IP 도 본문과 같은 글꼴로 쓰고 숫자 폭만 고정한다 (아래 .font-mono) */
+  --font-mono: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
+  --font-display: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
 
-  /* 브랜드 액센트 (가을 단풍/호박 톤) — 큰 원형 출퇴근 버튼, 로그인, 활성 상태에 사용 */
-  --color-brand-50: #fef6ee;
-  --color-brand-100: #fdead2;
-  --color-brand-200: #fad1a5;
-  --color-brand-300: #f6b06d;
-  --color-brand-400: #f08a3d;
-  --color-brand-500: #ea6a1b;
-  --color-brand-600: #d1530f;
-  --color-brand-700: #ad3f0f;
-  --color-brand-800: #8a3313;
-  --color-brand-900: #6f2c13;
-  --color-brand-950: #3c1408;
+  /* 주요 버튼·선택 상태는 검정 하나로 통일한다 */
+  --color-brand-50: #f5f5f5;
+  --color-brand-100: #ececec;
+  --color-brand-200: #d9d9d9;
+  --color-brand-300: #a6a6a6;
+  --color-brand-400: #000000;
+  --color-brand-500: #000000;
+  --color-brand-600: #000000;
+  --color-brand-700: #2e2e2e;
+  --color-brand-800: #1f1f1f;
+  --color-brand-900: #141414;
+  --color-brand-950: #000000;
 
-  /* 기본 slate 팔레트를 "단풍 출근부" 참고 디자인의 크림/베이지 톤으로 교체 — 화면 전반의
-     배경/테두리/본문 텍스트가 전부 slate-* 유틸리티를 쓰므로 여기서 한 번만 바꾸면 된다.
-     라이트 모드: 50이 가장 밝고(카드), 950이 가장 어둡다(본문 텍스트). */
-  --color-slate-50: #fdfbf6;
-  --color-slate-100: #f8f1e3;
-  --color-slate-200: #efe1c8;
-  --color-slate-300: #e0cca2;
-  --color-slate-400: #c7aa74;
-  --color-slate-500: #a8875a;
-  --color-slate-600: #86673f;
-  --color-slate-700: #6b5030;
-  --color-slate-800: #4a3820;
-  --color-slate-900: #332613;
-  --color-slate-950: #1f170b;
+  /* 핵심 행동 타일 전용 포인트 색 (출근 = 파랑, 휴가 = 주황, 퇴근 = 검정) */
+  --color-point-blue: #0b5fe0;
+  --color-point-orange: #ff6b1a;
+
+  /* 기본 slate 를 색기 없는 회색으로 교체. 50 이 가장 밝고 950 이 가장 어둡다 */
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f2f2f2;
+  --color-slate-200: #e3e3e3;
+  --color-slate-300: #cccccc;
+  --color-slate-400: #757575;
+  --color-slate-500: #5c5c5c;
+  --color-slate-600: #474747;
+  --color-slate-700: #333333;
+  --color-slate-800: #1f1f1f;
+  --color-slate-900: #000000;
+  --color-slate-950: #000000;
+
+  /* 버튼·입력칸 8px, 카드·패널 16px */
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 16px;
+  --radius-3xl: 16px;
 }
 
 @layer base {
@@ -40,14 +48,18 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
   body {
-    @apply bg-slate-100 font-sans text-slate-900;
+    @apply bg-white font-sans text-slate-900;
   }
 }
 
 @layer utilities {
   /* 표 안에서 숫자/코드성 값의 자릿수를 맞출 때 사용 */
-  .tabular {
+  .tabular,
+  .font-mono {
     font-variant-numeric: tabular-nums;
   }
 }

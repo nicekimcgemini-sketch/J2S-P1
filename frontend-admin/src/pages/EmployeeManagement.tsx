@@ -126,7 +126,7 @@ export default function EmployeeManagement() {
 
       {error && <AlertBanner>{error}</AlertBanner>}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/5">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
           <div className="flex items-center gap-5">
             {([
@@ -181,11 +181,11 @@ export default function EmployeeManagement() {
                       className="accent-brand-500"
                     />
                   </th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">직원</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">기기</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">상태</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">등록일</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5 text-right">작업</th>
+                  <th className="whitespace-nowrap px-5 py-3">직원</th>
+                  <th className="whitespace-nowrap px-5 py-3">기기</th>
+                  <th className="whitespace-nowrap px-5 py-3">상태</th>
+                  <th className="whitespace-nowrap px-5 py-3">등록일</th>
+                  <th className="whitespace-nowrap px-5 py-3 text-right">작업</th>
                 </tr>
               </thead>
               <tbody>
@@ -199,22 +199,22 @@ export default function EmployeeManagement() {
                         className="accent-brand-500"
                       />
                     </td>
-                    <td className="px-3.5 py-3">
+                    <td className="px-5 py-3">
                       <EmployeeLink {...d.worker} />
                     </td>
-                    <td className="px-3.5 py-3">
+                    <td className="px-5 py-3">
                       <div className="flex flex-col">
                         <span className="max-w-[200px] truncate text-slate-700">{d.deviceName || '(기기명 없음)'}</span>
                         <span className="font-mono text-[11px] text-slate-400">{d.osType} · {d.hardwareId.slice(0, 12)}…</span>
                       </div>
                     </td>
-                    <td className="px-3.5 py-3">
+                    <td className="px-5 py-3">
                       <StatusPill tone={STATUS_TONE[d.status]}>{STATUS_LABEL[d.status]}</StatusPill>
                     </td>
-                    <td className="whitespace-nowrap px-3.5 py-3 text-slate-400">
+                    <td className="whitespace-nowrap px-5 py-3 text-slate-400">
                       {new Date(d.registeredAt).toLocaleDateString('ko-KR')}
                     </td>
-                    <td className="px-3.5 py-3">
+                    <td className="px-5 py-3">
                       <div className="flex justify-end gap-1">
                         {d.status !== 'APPROVED' && (
                           <button
@@ -252,9 +252,9 @@ export default function EmployeeManagement() {
                 {deviceless.map(m => (
                   <tr key={`worker-${m.id}`} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/80">
                     <td className="px-5 py-3" />
-                    <td className="px-3.5 py-3"><EmployeeLink {...m} /></td>
-                    <td className="px-3.5 py-3 text-slate-500" colSpan={3}>등록된 기기 없음</td>
-                    <td className="px-3.5 py-3"><div className="flex justify-end"><DetailLink id={m.id} /></div></td>
+                    <td className="px-5 py-3"><EmployeeLink {...m} /></td>
+                    <td className="px-5 py-3 text-slate-500" colSpan={3}>등록된 기기 없음</td>
+                    <td className="px-5 py-3"><div className="flex justify-end"><DetailLink id={m.id} /></div></td>
                   </tr>
                 ))}
                 {devices.length + deviceless.length === 0 && (

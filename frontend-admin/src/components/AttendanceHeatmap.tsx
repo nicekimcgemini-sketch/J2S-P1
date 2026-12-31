@@ -13,14 +13,14 @@ import type { DailyAttendance, DailyStatus } from '../services/api';
 type CellKind = 'normal' | 'lateEarly' | 'missing' | 'absent' | 'dayOffWork' | 'leave' | 'today' | 'dayOff' | 'none';
 
 const KIND_STYLE: Record<CellKind, { fill: string; ink: string; outline?: string }> = {
-  normal: { fill: '#0ca30c', ink: '#1f170b' },
-  lateEarly: { fill: '#fab219', ink: '#1f170b' },
-  missing: { fill: '#ec835a', ink: '#1f170b' },
+  normal: { fill: '#0ca30c', ink: '#111111' },
+  lateEarly: { fill: '#fab219', ink: '#111111' },
+  missing: { fill: '#ec835a', ink: '#111111' },
   absent: { fill: '#d03b3b', ink: '#ffffff' },
-  dayOffWork: { fill: '#898781', ink: '#1f170b' },
-  leave: { fill: '#86b6ef', ink: '#1f170b' },
-  today: { fill: '#ffffff', ink: '#6b5030', outline: '#c7aa74' },
-  dayOff: { fill: '#f8f1e3', ink: '#c7aa74' },
+  dayOffWork: { fill: '#898781', ink: '#111111' },
+  leave: { fill: '#86b6ef', ink: '#111111' },
+  today: { fill: '#ffffff', ink: '#333333', outline: '#a6a6a6' },
+  dayOff: { fill: '#f2f2f2', ink: '#757575' },
   none: { fill: 'transparent', ink: 'transparent' },
 };
 

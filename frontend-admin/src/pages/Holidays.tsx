@@ -116,19 +116,19 @@ export default function Holidays() {
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  <th className="whitespace-nowrap px-3.5 py-2.5">날짜</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">이름</th>
-                  <th className="w-16 whitespace-nowrap px-3.5 py-2.5 text-right">작업</th>
+                  <th className="whitespace-nowrap px-5 py-3">날짜</th>
+                  <th className="whitespace-nowrap px-5 py-3">이름</th>
+                  <th className="w-16 whitespace-nowrap px-5 py-3 text-right">작업</th>
                 </tr>
               </thead>
               <tbody>
                 {holidays.map(h => (
                   <tr key={h.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                    <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs text-slate-600">
+                    <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-600">
                       {format(parseISO(h.date), 'yyyy-MM-dd (EEE)', { locale: ko })}
                     </td>
-                    <td className="px-3.5 py-2.5 font-medium text-slate-800">{h.name}</td>
-                    <td className="px-3.5 py-2.5 text-right">
+                    <td className="px-5 py-3 font-medium text-slate-800">{h.name}</td>
+                    <td className="px-5 py-3 text-right">
                       <button
                         type="button"
                         title="삭제"

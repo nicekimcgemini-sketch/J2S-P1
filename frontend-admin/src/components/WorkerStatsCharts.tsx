@@ -62,8 +62,8 @@ const ISSUE_SERIES = [
   { key: 'missing', label: '기록 누락', color: '#eda100' },
 ] as const satisfies readonly { key: keyof WorkerStats; label: string; color: string }[];
 
-// 단일 계열(근무시간)은 범주형 색과 겹치지 않게 테마의 중립 갈색(slate-600) 사용
-const HOURS_COLOR = '#86673f';
+// 단일 계열(근무시간)은 범주형 색과 겹치지 않게 테마의 짙은 회색(slate-700) 사용
+const HOURS_COLOR = '#333333';
 
 interface Tip {
   x: number;
@@ -74,7 +74,7 @@ interface Tip {
 
 function ChartCard({ title, sub, legend, children }: { title: string; sub: string; legend?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/5">
+    <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="text-[14px] font-bold text-slate-800">{title}</h3>

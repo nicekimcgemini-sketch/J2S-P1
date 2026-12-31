@@ -65,21 +65,21 @@ export default function IpWhitelist() {
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  <th className="whitespace-nowrap px-3.5 py-2.5">IP 주소</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">설명</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">등록일</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">작업</th>
+                  <th className="whitespace-nowrap px-5 py-3">IP 주소</th>
+                  <th className="whitespace-nowrap px-5 py-3">설명</th>
+                  <th className="whitespace-nowrap px-5 py-3">등록일</th>
+                  <th className="whitespace-nowrap px-5 py-3">작업</th>
                 </tr>
               </thead>
               <tbody>
                 {entries.map(entry => (
                   <tr key={entry.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                    <td className="px-3.5 py-2.5 font-mono text-[12.5px] text-slate-800">{entry.ipAddress}</td>
-                    <td className="px-3.5 py-2.5 text-slate-600">{entry.description}</td>
-                    <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs text-slate-500">
+                    <td className="px-5 py-3 font-mono text-[12.5px] text-slate-800">{entry.ipAddress}</td>
+                    <td className="px-5 py-3 text-slate-600">{entry.description}</td>
+                    <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-500">
                       {new Date(entry.createdAt).toLocaleDateString('ko-KR')}
                     </td>
-                    <td className="px-3.5 py-2.5">
+                    <td className="px-5 py-3">
                       <Button variant="crit" size="sm" onClick={() => handleRemove(entry.id)}>
                         <Trash2 className="h-3.5 w-3.5" /> 삭제
                       </Button>

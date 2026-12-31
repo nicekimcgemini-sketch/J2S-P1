@@ -18,7 +18,7 @@ const TONE_PILL: Record<Exclude<Tone, 'default'>, string> = {
 /** 페이지 상단 요약 수치 카드 */
 export function StatTile({ label, value, tone = 'default' }: { label: string; value: ReactNode; tone?: Tone }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm shadow-slate-900/5">
+    <div className="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white px-4 py-3.5">
       <span className="text-[11px] font-medium text-slate-500">{label}</span>
       <span className={`text-2xl font-bold leading-none tabular ${TONE_VALUE[tone]}`}>{value}</span>
     </div>
@@ -43,22 +43,22 @@ export function Panel({ title, actions, children, padded = false }: {
   title?: ReactNode; actions?: ReactNode; children: ReactNode; padded?: boolean;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/5">
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
-          {title && <span className="text-[13px] font-bold text-slate-700">{title}</span>}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+          {title && <span className="text-[16px] font-bold text-slate-900">{title}</span>}
           {actions}
         </div>
       )}
-      <div className={padded ? 'p-4' : ''}>{children}</div>
+      <div className={padded ? 'p-5' : ''}>{children}</div>
     </div>
   );
 }
 
 export function PageHeader({ title, sub }: { title: string; sub?: string }) {
   return (
-    <div className="flex flex-col gap-1">
-      <h1 className="font-display text-[22px] font-bold text-slate-900">{title}</h1>
+    <div className="flex flex-col gap-2 pb-2">
+      <h1 className="font-display text-[34px] font-bold leading-tight tracking-tight text-slate-900">{title}</h1>
       {sub && <p className="text-[13px] text-slate-500">{sub}</p>}
     </div>
   );
@@ -77,7 +77,7 @@ export function LoadingRow() {
 }
 
 const INPUT_BASE =
-  'rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-brand-400 focus:ring-4 focus:ring-brand-100';
+  'rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-brand-600 focus:ring-1 focus:ring-brand-600';
 
 /** 기본 크기 입력 필드 (관리자 콘솔 폼) */
 export const inputClass = `${INPUT_BASE} px-3 py-2 text-[13px]`;
@@ -90,9 +90,9 @@ const BTN_BASE =
 const BTN_SIZE = { md: 'px-3.5 py-2', sm: 'px-2.5 py-1.5 text-xs', lg: 'px-4 py-3.5 text-[15px] font-bold' };
 const BTN_VARIANT: Record<string, string> = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700',
-  ok: 'bg-emerald-600 text-white hover:bg-emerald-700',
+  ok: 'bg-brand-600 text-white hover:bg-brand-700',
   crit: 'bg-rose-600 text-white hover:bg-rose-700',
-  ghost: 'border border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50',
+  ghost: 'border border-slate-300 bg-white text-slate-700 hover:border-slate-900 hover:text-slate-900',
 };
 
 export function Button({

@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, CalendarPlus, QrCode } from 'lucide-react';
+import { ArrowRight, CalendarPlus, QrCode } from 'lucide-react';
 import { qrApi } from '../services/api';
-import { AutumnLeaves } from '../components/decor';
 
 const KEEP_WARM_INTERVAL = 5 * 60_000;
 
@@ -12,14 +11,14 @@ const ACTIONS = [
     icon: QrCode,
     label: '출근',
     hint: '퇴근할 때도 여기를 누르세요',
-    circle: 'bg-brand-600 hover:bg-brand-700 focus-visible:ring-brand-300',
+    tile: 'bg-point-blue text-white',
   },
   {
     to: '/qr/leave',
     icon: CalendarPlus,
     label: '휴가 등록',
     hint: '사번과 PIN으로 본인 확인 후 신청',
-    circle: 'bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-300',
+    tile: 'bg-point-orange text-black',
   },
 ];
 
@@ -34,36 +33,32 @@ export default function KioskHome() {
   }, []);
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center gap-10 overflow-hidden bg-slate-100 px-4 py-10">
-      <AutumnLeaves
-        leaves={[
-          { top: '-4%', right: '-3%', size: 190, rotate: 14, color: 'text-brand-300', opacity: 0.5 },
-          { top: '10%', left: '6%', size: 54, rotate: -20, color: 'text-amber-300', opacity: 0.55 },
-          { bottom: '-5%', left: '-4%', size: 170, rotate: -12, color: 'text-brand-400', opacity: 0.45 },
-          { bottom: '16%', right: '8%', size: 50, rotate: 28, color: 'text-rose-300', opacity: 0.5 },
-        ]}
-      />
-      <div className="relative flex flex-col items-center gap-2 text-center">
-        <span className="flex items-center gap-2 text-[13px] font-medium text-slate-500">
-          <Activity className="h-4 w-4 text-brand-600" strokeWidth={2} />
-          업무관리
-        </span>
-        <h1 className="font-display text-3xl font-bold text-slate-900">무엇을 하시겠어요?</h1>
-      </div>
+    <div className="flex min-h-screen flex-col bg-white px-6 py-10 sm:px-12">
+      <span className="font-display text-[22px] font-extrabold tracking-tight text-slate-900">업무관리</span>
 
-      <div className="relative flex flex-wrap items-start justify-center gap-8 sm:gap-14">
-        {ACTIONS.map(({ to, icon: Icon, label, hint, circle }) => (
-          <div key={to} className="flex w-56 flex-col items-center gap-4 text-center">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-12 py-10 lg:flex-row lg:items-center lg:justify-between">
+        <h1 className="font-display text-5xl font-bold leading-[1.2] tracking-tight text-slate-900 lg:text-6xl">
+          무엇을<br />하시겠어요?
+        </h1>
+
+        <div className="flex w-full flex-wrap gap-6 sm:w-auto">
+          {ACTIONS.map(({ to, icon: Icon, label, hint, tile }) => (
             <Link
+              key={to}
               to={to}
-              className={`flex h-52 w-52 flex-col items-center justify-center gap-3 rounded-full text-white shadow-lg shadow-slate-900/10 outline-none transition-colors focus-visible:ring-4 ${circle}`}
+              className={`group flex aspect-[1.586] w-full flex-col justify-between rounded-2xl p-6 sm:aspect-[5/8] sm:w-64 sm:p-7 outline-none transition-transform hover:-translate-y-1.5 focus-visible:ring-4 focus-visible:ring-slate-900 focus-visible:ring-offset-4 motion-reduce:transform-none ${tile}`}
             >
-              <Icon className="h-14 w-14" strokeWidth={1.75} />
-              <span className="text-2xl font-bold">{label}</span>
+              <Icon className="h-16 w-16 sm:h-24 sm:w-24" strokeWidth={1.5} />
+              <span className="flex flex-col gap-2">
+                <span className="flex items-center justify-between text-[34px] font-bold leading-none tracking-tight">
+                  {label}
+                  <ArrowRight className="h-7 w-7 transition-transform group-hover:translate-x-1 motion-reduce:transform-none" strokeWidth={2.25} />
+                </span>
+                <span className="break-keep text-[14.5px] font-medium leading-snug">{hint}</span>
+              </span>
             </Link>
-            <p className="text-[13.5px] text-slate-600">{hint}</p>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Activity, LogIn } from 'lucide-react';
 import { authApi } from '../services/api';
-import { AlertBanner, Button, inputClass } from '../components/dashboard';
-import { AutumnLeaves } from '../components/decor';
+import { AlertBanner, Button, inputClassLg } from '../components/dashboard';
 
 export default function Login() {
   const [username, setUsername] = useState('');
@@ -27,17 +25,13 @@ export default function Login() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-100 px-4">
-      <AutumnLeaves />
+    <div className="relative flex min-h-screen items-center justify-center bg-white px-4">
       <form
         onSubmit={handleSubmit}
-        className="flex w-full max-w-sm flex-col gap-3.5 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm shadow-slate-900/5"
+        className="flex w-full max-w-sm flex-col gap-3"
       >
-        <div className="mb-1 flex items-center gap-2 text-[13px] font-medium text-slate-500">
-          <Activity className="h-4 w-4 text-brand-600" strokeWidth={2} />
-          업무관리
-        </div>
-        <h2 className="mb-1 font-display text-xl font-bold text-slate-900">관리자 로그인</h2>
+        <span className="text-[15px] font-bold text-slate-500">업무관리</span>
+        <h1 className="mb-5 font-display text-[40px] font-bold leading-tight tracking-tight text-slate-900">관리자 로그인</h1>
 
         {expired && !error && (
           <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-[13px] text-amber-700">
@@ -46,14 +40,14 @@ export default function Login() {
         )}
 
         <input
-          className={inputClass}
+          className={inputClassLg}
           placeholder="아이디"
           value={username}
           onChange={e => setUsername(e.target.value)}
           autoFocus
         />
         <input
-          className={inputClass}
+          className={inputClassLg}
           type="password"
           placeholder="비밀번호"
           value={password}
@@ -63,7 +57,6 @@ export default function Login() {
         {error && <AlertBanner>{error}</AlertBanner>}
 
         <Button type="submit" size="lg" disabled={loading} className="mt-1.5 w-full">
-          <LogIn className="h-4 w-4" />
           {loading ? '확인 중...' : '로그인'}
         </Button>
       </form>

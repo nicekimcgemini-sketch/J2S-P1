@@ -1,9 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
-import { Activity, ArrowLeft, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react';
+import { ArrowLeft, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react';
 import { qrApi } from '../services/api';
-import { AutumnLeaves } from '../components/decor';
 
 const QR_STATUS_POLL_INTERVAL = 2_000; // 2초마다 현재 QR이 아직 살아있는지 확인
 const NETWORK_RETRY_INTERVAL = 10_000; // 서버에 연결되지 않으면 10초마다 자동 재시도
@@ -19,7 +18,7 @@ function toQrError(err: any): QrError {
 }
 
 const STEPS = [
-  { title: '카메라로 QR 비추기', body: '스마트폰 카메라 앱을 켜고 위 QR을 비추세요' },
+  { title: '카메라로 QR 비추기', body: '스마트폰 카메라 앱을 켜고 화면의 QR을 비추세요' },
   { title: '링크 누르기', body: '화면에 뜨는 링크를 눌러 인터넷 브라우저로 여세요' },
   { title: '버튼 누르고 완료', body: '처음이면 이름·사번 입력 후 승인을 기다려주세요. 이미 승인됐다면 출근/퇴근 버튼만 누르면 바로 처리돼요' },
 ];
@@ -108,15 +107,9 @@ export default function QrScreen() {
   if (error) {
     const forbidden = error.kind === 'forbidden';
     return (
-      <div className="relative flex min-h-screen flex-col items-center justify-center gap-6 overflow-hidden bg-slate-100 px-4 py-10">
-        <AutumnLeaves />
+      <div className="relative flex min-h-screen flex-col items-center justify-center gap-6 bg-white px-4 py-10">
         <BackToHome />
-        <div className="flex items-center gap-2 text-[13px] font-medium text-slate-500">
-          <Activity className="h-4 w-4 text-brand-600" strokeWidth={2} />
-          출퇴근 QR 코드
-        </div>
-
-        <div className="flex w-full max-w-lg flex-col items-center gap-5 rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm shadow-slate-900/5">
+        <div className="flex w-full max-w-lg flex-col items-center gap-5 rounded-3xl border border-slate-200 bg-white p-8 text-center">
           <span className={`flex h-16 w-16 items-center justify-center rounded-full ${forbidden ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-700'}`}>
             {forbidden ? <ShieldAlert className="h-8 w-8" /> : <WifiOff className="h-8 w-8" />}
           </span>
@@ -141,11 +134,11 @@ export default function QrScreen() {
               <ol className="flex w-full flex-col gap-2 text-left">
                 {[
                   '현장 PC가 맞다면 관리자에게 위 IP 주소를 알려주세요',
-                  '관리자는 관리자 화면 › 설정 › 허용 IP 관리에서 이 IP를 등록합니다',
+                  '관리자는 관리자 화면 › 허용 IP 관리에서 이 IP를 등록합니다',
                   '등록이 끝나면 아래 "다시 확인"을 누르세요',
                 ].map((step, i) => (
                   <li key={step} className="flex gap-3 text-[13.5px] leading-snug text-slate-600">
-                    <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-brand-100 text-[12px] font-bold text-brand-700">{i + 1}</span>
+                    <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-brand-600 text-[12px] font-bold text-white">{i + 1}</span>
                     {step}
                   </li>
                 ))}
@@ -157,7 +150,7 @@ export default function QrScreen() {
           <button
             onClick={fetchQr}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             {loading ? '확인 중...' : '다시 확인'}
@@ -168,75 +161,60 @@ export default function QrScreen() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center gap-8 overflow-hidden bg-slate-100 px-4 py-10">
-      <AutumnLeaves
-        leaves={[
-          { top: '-4%', right: '-3%', size: 190, rotate: 14, color: 'text-brand-300', opacity: 0.5 },
-          { top: '10%', left: '6%', size: 54, rotate: -20, color: 'text-amber-300', opacity: 0.55 },
-          { bottom: '-5%', left: '-4%', size: 170, rotate: -12, color: 'text-brand-400', opacity: 0.45 },
-          { bottom: '16%', right: '8%', size: 50, rotate: 28, color: 'text-rose-300', opacity: 0.5 },
-        ]}
-      />
+    <div className="relative flex min-h-screen flex-col justify-center bg-white px-6 py-20 sm:px-12">
       <BackToHome />
-      <div className="flex items-center gap-2 text-[13px] font-medium text-slate-500">
-        <Activity className="h-4 w-4 text-brand-600" strokeWidth={2} />
-        출퇴근 QR 코드
-      </div>
+      <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-12 lg:flex-row lg:justify-between lg:gap-16">
+        <div className="order-2 flex w-full max-w-md flex-col gap-8 lg:order-1">
+          <h1 className="font-display text-4xl font-bold leading-[1.25] tracking-tight text-slate-900 lg:text-5xl">
+            휴대폰으로<br />QR을 찍어주세요
+          </h1>
 
-      <div className="flex flex-col items-center gap-5 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm shadow-slate-900/5">
-        {token ? (
-          <>
-            <div className="rounded-2xl border border-slate-100 bg-white p-5">
-              <QRCodeSVG value={buildCheckinUrl(token)} size={280} level="H" />
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <p className="text-sm text-slate-500">
-                유효 시간{' '}
-                <strong className={`font-mono text-base tabular ${low ? 'text-rose-600' : 'text-slate-900'}`}>
-                  {remaining}초
-                </strong>
-              </p>
-              <p className="font-mono text-xs text-slate-400">
-                만료: {expiresAt ? new Date(expiresAt).toLocaleTimeString('ko-KR', { hour12: false }) : '-'}
-              </p>
-            </div>
-          </>
-        ) : (
-          <div className="flex h-[330px] w-[280px] items-center justify-center text-sm text-slate-400">
-            QR 코드 로딩 중...
-          </div>
-        )}
+          <ol className="flex flex-col border-t border-slate-900">
+            {STEPS.map((step, i) => (
+              <li key={step.title} className="flex gap-4 border-b border-slate-200 py-4">
+                <span className="w-5 flex-none text-[17px] font-bold tabular text-slate-900">{i + 1}</span>
+                <div className="flex flex-col gap-1">
+                  <p className="text-[16px] font-bold text-slate-900">{step.title}</p>
+                  <p className="break-keep text-[14px] leading-relaxed text-slate-500">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
 
-        <button
-          onClick={fetchQr}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60"
-        >
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          {loading ? '갱신 중...' : '새로고침'}
-        </button>
-      </div>
+          <p className="break-keep text-[13px] leading-relaxed text-slate-400">
+            QR은 한 번 쓰이면 곧바로(최대 2초 내) 새로 바뀝니다. 항상 화면에 떠 있는 QR을 다시 찍어주세요.
+          </p>
+        </div>
 
-      <div className="flex w-full max-w-xl flex-col gap-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm shadow-slate-900/5">
-        <span className="font-display text-base font-bold text-slate-900">이용 방법</span>
-
-        <ol className="flex flex-col gap-4">
-          {STEPS.map((step, i) => (
-            <li key={step.title} className="flex gap-4">
-              <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-brand-100 text-[13px] font-bold text-brand-700">
-                {i + 1}
-              </span>
-              <div className="flex flex-col gap-0.5">
-                <p className="text-[13.5px] font-semibold text-slate-900">{step.title}</p>
-                <p className="text-[13px] leading-relaxed text-slate-500">{step.body}</p>
+        <div className="order-1 flex flex-col items-center gap-6 rounded-2xl border-2 border-slate-900 bg-white p-9 lg:order-2">
+          {token ? (
+            <>
+              <QRCodeSVG value={buildCheckinUrl(token)} size={320} level="H" />
+              <div className="flex w-full items-end justify-between">
+                <div>
+                  <p className="text-[13px] font-medium text-slate-500">유효 시간</p>
+                  <p className={`text-[32px] font-bold leading-tight tabular ${low ? 'text-rose-600' : 'text-slate-900'}`}>{remaining}초</p>
+                </div>
+                <p className="pb-1.5 font-mono text-[13px] text-slate-500">
+                  만료 {expiresAt ? new Date(expiresAt).toLocaleTimeString('ko-KR', { hour12: false }) : '-'}
+                </p>
               </div>
-            </li>
-          ))}
-        </ol>
+            </>
+          ) : (
+            <div className="flex h-[404px] w-[320px] items-center justify-center text-sm text-slate-500">
+              QR 코드 로딩 중...
+            </div>
+          )}
 
-        <p className="border-t border-slate-100 pt-3 text-[11.5px] text-slate-400">
-          QR은 한 번 쓰이면 곧바로(최대 2초 내) 새로 바뀝니다. 항상 화면에 떠 있는 QR을 다시 찍어주세요.
-        </p>
+          <button
+            onClick={fetchQr}
+            disabled={loading}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-4 text-base font-bold text-white transition-colors hover:bg-brand-700 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? '갱신 중...' : '새로고침'}
+          </button>
+        </div>
       </div>
     </div>
   );

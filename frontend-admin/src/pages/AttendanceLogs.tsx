@@ -162,7 +162,7 @@ export default function AttendanceLogs() {
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  <th className="whitespace-nowrap px-3.5 py-2.5">
+                  <th className="whitespace-nowrap px-5 py-3">
                     <input
                       type="checkbox"
                       checked={logs.length > 0 && selected.size === logs.length}
@@ -170,17 +170,17 @@ export default function AttendanceLogs() {
                       className="accent-brand-500"
                     />
                   </th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">직원</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">사번</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">구분</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">일시</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">작업</th>
+                  <th className="whitespace-nowrap px-5 py-3">직원</th>
+                  <th className="whitespace-nowrap px-5 py-3">사번</th>
+                  <th className="whitespace-nowrap px-5 py-3">구분</th>
+                  <th className="whitespace-nowrap px-5 py-3">일시</th>
+                  <th className="whitespace-nowrap px-5 py-3">작업</th>
                 </tr>
               </thead>
               <tbody>
                 {logs.map(l => (
                   <tr key={l.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                    <td className="px-3.5 py-2.5">
+                    <td className="px-5 py-3">
                       <input
                         type="checkbox"
                         checked={selected.has(l.id)}
@@ -188,9 +188,9 @@ export default function AttendanceLogs() {
                         className="accent-brand-500"
                       />
                     </td>
-                    <td className="px-3.5 py-2.5 font-medium text-slate-800">{l.workerName}</td>
-                    <td className="px-3.5 py-2.5 font-mono text-[12.5px] text-slate-600">{l.employeeNo}</td>
-                    <td className="px-3.5 py-2.5">
+                    <td className="px-5 py-3 font-medium text-slate-800">{l.workerName}</td>
+                    <td className="px-5 py-3 font-mono text-[12.5px] text-slate-600">{l.employeeNo}</td>
+                    <td className="px-5 py-3">
                       <div className="flex items-center gap-1.5">
                         <StatusPill tone={l.type === 'CHECK_IN' ? 'ok' : 'crit'}>
                           {l.type === 'CHECK_IN' ? '출근' : '퇴근'}
@@ -204,10 +204,10 @@ export default function AttendanceLogs() {
                         )}
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs text-slate-500">
+                    <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-500">
                       {new Date(l.checkedAt).toLocaleString('ko-KR', { hour12: false })}
                     </td>
-                    <td className="px-3.5 py-2.5">
+                    <td className="px-5 py-3">
                       <Button variant="ghost" size="sm" disabled={working} onClick={() => applyDelete([l.id])}>삭제</Button>
                     </td>
                   </tr>

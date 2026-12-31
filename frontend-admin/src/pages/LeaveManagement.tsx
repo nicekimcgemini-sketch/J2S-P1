@@ -13,7 +13,7 @@ const today = () => format(new Date(), 'yyyy-MM-dd');
 function BalanceCell({ granted, used, expired, remaining }: LeaveBalance['monthly']) {
   return (
     <div className="flex items-baseline gap-2">
-      <span className="font-mono text-[15px] font-semibold tabular text-emerald-700">{remaining}</span>
+      <span className="font-mono text-[15px] font-semibold tabular text-slate-900">{remaining}</span>
       <span className="font-mono text-[11px] tabular text-slate-500">
         발생 {granted} · 사용 {used}
         {expired > 0 && <span className="text-rose-600"> · 소멸 {expired}</span>}
@@ -211,16 +211,16 @@ export default function LeaveManagement() {
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  <th className="whitespace-nowrap px-3.5 py-2.5">인원</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">월차 (잔여)</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5">여름휴가 (잔여)</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5 text-right">경조휴가</th>
+                  <th className="whitespace-nowrap px-5 py-3">인원</th>
+                  <th className="whitespace-nowrap px-5 py-3">월차 (잔여)</th>
+                  <th className="whitespace-nowrap px-5 py-3">여름휴가 (잔여)</th>
+                  <th className="whitespace-nowrap px-5 py-3 text-right">경조휴가</th>
                 </tr>
               </thead>
               <tbody>
                 {balances.map(balance => (
                   <tr key={balance.workerId} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                    <td className="px-3.5 py-2.5">
+                    <td className="px-5 py-3">
                       <div className="font-medium text-slate-800">
                         {balance.name}
                         <span className="ml-1.5 font-mono text-[11px] font-normal text-slate-500">{balance.employeeNo}</span>
@@ -230,9 +230,9 @@ export default function LeaveManagement() {
                         {balance.resignedOn && ` · ${format(parseISO(balance.resignedOn), 'yyyy-MM-dd')} 퇴사`}
                       </div>
                     </td>
-                    <td className="px-3.5 py-2.5"><BalanceCell {...balance.monthly} /></td>
-                    <td className="px-3.5 py-2.5"><BalanceCell {...balance.summer} /></td>
-                    <td className="px-3.5 py-2.5 text-right font-mono tabular text-slate-600">{balance.condolenceUsed}일 사용</td>
+                    <td className="px-5 py-3"><BalanceCell {...balance.monthly} /></td>
+                    <td className="px-5 py-3"><BalanceCell {...balance.summer} /></td>
+                    <td className="px-5 py-3 text-right font-mono tabular text-slate-600">{balance.condolenceUsed}일 사용</td>
                   </tr>
                 ))}
                 {balances.length === 0 && (

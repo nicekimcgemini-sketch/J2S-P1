@@ -127,7 +127,7 @@ export default function AttendanceSummary() {
       />
 
       {/* 기간·직원 조건은 아래 그래프·통계표·일별 표 전체에 함께 적용된다 */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm shadow-slate-900/5">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3">
         {presets.map(p => (
           <Button key={p.label} variant="ghost" size="sm" disabled={loading} onClick={() => applyPreset(p.range)}>
             {p.label}
@@ -171,16 +171,16 @@ export default function AttendanceSummary() {
               <table className="w-full border-collapse text-[13px]">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    <th className="whitespace-nowrap px-3.5 py-2.5">직원</th>
+                    <th className="whitespace-nowrap px-5 py-3">직원</th>
                     {['근무일', '총 근무시간', '정상', '지각', '조퇴', '야근', '결근', '휴가', '기록 누락', '주말·휴일 근무'].map(h => (
-                      <th key={h} className="whitespace-nowrap px-3.5 py-2.5 text-right">{h}</th>
+                      <th key={h} className="whitespace-nowrap px-5 py-3 text-right">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {stats.map(s => (
                     <tr key={s.employeeNo} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                      <td className="px-3.5 py-2.5">
+                      <td className="px-5 py-3">
                         <div className="font-medium text-slate-800">{s.workerName}</div>
                         <div className="font-mono text-[11.5px] text-slate-400">{s.employeeNo}</div>
                       </td>
@@ -188,7 +188,7 @@ export default function AttendanceSummary() {
                         `${s.workDays}일`, formatHours(s.totalMinutes), s.normal, s.late, s.earlyLeave,
                         s.overtime, s.absent, s.leave, s.missing, s.weekendWork,
                       ].map((v, i) => (
-                        <td key={i} className="whitespace-nowrap px-3.5 py-2.5 text-right tabular text-slate-700">{v}</td>
+                        <td key={i} className="whitespace-nowrap px-5 py-3 text-right tabular text-slate-700">{v}</td>
                       ))}
                     </tr>
                   ))}
@@ -200,7 +200,7 @@ export default function AttendanceSummary() {
             </div>
           </Panel>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/5">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 pt-3">
               <div className="flex flex-wrap items-center gap-5">
                 <span className="pb-2.5 text-[13px] font-bold text-slate-700">일별 근태</span>
@@ -226,32 +226,32 @@ export default function AttendanceSummary() {
               <table className="w-full border-collapse text-[13px]">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    <th className="whitespace-nowrap px-3.5 py-2.5">날짜</th>
-                    <th className="whitespace-nowrap px-3.5 py-2.5">직원</th>
-                    <th className="whitespace-nowrap px-3.5 py-2.5">출근</th>
-                    <th className="whitespace-nowrap px-3.5 py-2.5">퇴근</th>
-                    <th className="whitespace-nowrap px-3.5 py-2.5">근무시간</th>
-                    <th className="whitespace-nowrap px-3.5 py-2.5">상태</th>
+                    <th className="whitespace-nowrap px-5 py-3">날짜</th>
+                    <th className="whitespace-nowrap px-5 py-3">직원</th>
+                    <th className="whitespace-nowrap px-5 py-3">출근</th>
+                    <th className="whitespace-nowrap px-5 py-3">퇴근</th>
+                    <th className="whitespace-nowrap px-5 py-3">근무시간</th>
+                    <th className="whitespace-nowrap px-5 py-3">상태</th>
                   </tr>
                 </thead>
                 <tbody>
                   {visibleRows.map(r => (
                     <tr key={`${r.date}-${r.employeeNo}`} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                      <td className="whitespace-nowrap px-3.5 py-2.5">
+                      <td className="whitespace-nowrap px-5 py-3">
                         <div className="font-mono text-xs text-slate-600">{format(parseISO(r.date), 'M/d (EEE)', { locale: ko })}</div>
                         {r.holidayName && <div className="text-[11px] text-fuchsia-700">{r.holidayName}</div>}
                       </td>
-                      <td className="px-3.5 py-2.5">
+                      <td className="px-5 py-3">
                         <span className="font-medium text-slate-800">{r.workerName}</span>
                         <span className="ml-1.5 font-mono text-[11.5px] text-slate-400">{r.employeeNo}</span>
                       </td>
-                      <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs text-slate-600">{timeOf(r.checkInAt)}</td>
-                      <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs text-slate-600">{timeOf(r.checkOutAt)}</td>
-                      <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs text-slate-600">
+                      <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-600">{timeOf(r.checkInAt)}</td>
+                      <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-600">{timeOf(r.checkOutAt)}</td>
+                      <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-600">
                         {durationOf(r.workMinutes)}
                         {!!r.breakMinutes && <span className="ml-1.5 text-[11px] text-slate-400">휴게 {durationOf(r.breakMinutes)}</span>}
                       </td>
-                      <td className="px-3.5 py-2.5">
+                      <td className="px-5 py-3">
                         <div className="flex flex-wrap gap-1.5">
                           {r.statuses.map(s => (
                             <span

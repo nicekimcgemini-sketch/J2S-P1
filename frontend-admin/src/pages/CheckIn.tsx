@@ -5,7 +5,6 @@ import { deviceApi, attendanceApi } from '../services/api';
 import { getOrCreateDeviceId } from '../services/deviceId';
 import { detectMobileBrowser, isPrivateBrowsing, type MobileBrowser } from '../services/privateMode';
 import { AlertBanner, Button, StatusPill, inputClassLg } from '../components/dashboard';
-import { AutumnLeaves } from '../components/decor';
 
 type Stage = 'loading' | 'not_registered' | 'registering' | 'pending' | 'revoked' | 'ready' | 'scanning';
 
@@ -249,15 +248,7 @@ export default function CheckIn() {
     }
   };
 
-  const Brand = () => (
-    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-      <span className="relative flex h-1.5 w-1.5">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-      </span>
-      출퇴근 체크인
-    </div>
-  );
+  const Brand = () => <span className="text-[14px] font-bold text-slate-500">출퇴근 체크인</span>;
 
   const todayLabel = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
 
@@ -265,7 +256,7 @@ export default function CheckIn() {
     return (
       <Shell>
         <Brand />
-        <h2 className="text-lg font-bold text-slate-900">모바일 기기에서만 접속할 수 있습니다</h2>
+        <h2 className="break-keep text-[28px] font-bold leading-tight tracking-tight text-slate-900">모바일 기기에서만 접속할 수 있습니다</h2>
         <p className="text-[13px] leading-relaxed text-slate-500">본인 휴대폰으로 QR을 스캔해 접속해주세요.</p>
       </Shell>
     );
@@ -288,7 +279,7 @@ export default function CheckIn() {
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700">
           <EyeOff className="h-6 w-6" />
         </span>
-        <h2 className="text-lg font-bold text-slate-900">시크릿 모드에서는 등록할 수 없어요</h2>
+        <h2 className="break-keep text-[28px] font-bold leading-tight tracking-tight text-slate-900">시크릿 모드에서는 등록할 수 없어요</h2>
         <p className="text-[13px] leading-relaxed text-slate-500">
           시크릿(개인정보 보호) 모드에서는 이 휴대폰 정보가 저장되지 않아, 창을 닫으면 등록이 사라지고 매번 다시 등록·승인을 받아야 합니다.
           <b className="text-slate-700"> 일반 모드로 바꾼 뒤 등록해주세요.</b>
@@ -298,7 +289,7 @@ export default function CheckIn() {
           <ol className="flex flex-col gap-1.5">
             {guide.steps.map((step, i) => (
               <li key={step} className="flex gap-2 text-[13px] leading-snug text-slate-600">
-                <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand-700">{i + 1}</span>
+                <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-white">{i + 1}</span>
                 {step}
               </li>
             ))}
@@ -322,7 +313,7 @@ export default function CheckIn() {
     return (
       <Shell>
         <Brand />
-        <h2 className="text-lg font-bold text-slate-900">기기 등록</h2>
+        <h2 className="break-keep text-[28px] font-bold leading-tight tracking-tight text-slate-900">기기 등록</h2>
         <p className="text-[13px] leading-relaxed text-slate-500">최초 1회 이름과 사번을 입력하면 관리자 승인 후 사용할 수 있습니다.</p>
         <form onSubmit={handleRegister} className="flex w-full flex-col gap-3">
           <input
@@ -375,14 +366,9 @@ export default function CheckIn() {
   return (
     <Shell>
       {workerName && (
-        <div className="flex w-full items-center gap-3">
-          <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand-100 font-display text-lg font-bold text-brand-700">
-            {workerName.slice(0, 1)}
-          </span>
-          <div className="flex flex-col items-start">
-            <span className="text-[15px] font-bold text-slate-900">{workerName}님</span>
-            <span className="text-[12px] text-slate-400">{todayLabel}</span>
-          </div>
+        <div className="flex w-full flex-col gap-1">
+          <span className="text-[14px] font-medium text-slate-500">{todayLabel}</span>
+          <span className="text-[32px] font-bold leading-tight tracking-tight text-slate-900">{workerName}님</span>
         </div>
       )}
 
@@ -398,14 +384,13 @@ export default function CheckIn() {
             <button
               onClick={() => runCheck(nextAction)}
               className={[
-                'flex h-40 w-40 flex-col items-center justify-center gap-1.5 rounded-full text-white shadow-lg transition-transform active:scale-95',
-                nextAction === 'CHECK_IN'
-                  ? 'bg-emerald-600 shadow-emerald-900/20 hover:bg-emerald-700'
-                  : 'bg-rose-600 shadow-rose-900/20 hover:bg-rose-700',
+                // 신용카드 비율의 큰 타일
+                'flex aspect-[1.586] w-full flex-col justify-between rounded-2xl p-6 text-left text-white transition-transform active:scale-[0.98]',
+                nextAction === 'CHECK_IN' ? 'bg-point-blue' : 'bg-slate-900',
               ].join(' ')}
             >
-              {nextAction === 'CHECK_IN' ? <LogIn className="h-7 w-7" /> : <LogOut className="h-7 w-7" />}
-              <span className="text-lg font-bold">
+              {nextAction === 'CHECK_IN' ? <LogIn className="h-12 w-12" strokeWidth={1.75} /> : <LogOut className="h-12 w-12" strokeWidth={1.75} />}
+              <span className="text-[32px] font-bold leading-none tracking-tight">
                 {nextAction === 'CHECK_IN'
                   ? (urlToken ? '출근하기' : '출근 QR 스캔')
                   : (urlToken ? '퇴근하기' : '퇴근 QR 스캔')}
@@ -416,17 +401,17 @@ export default function CheckIn() {
           )}
 
           {(checkInAt || checkOutAt) && (
-            <div className="flex w-full flex-col gap-1.5 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
+            <div className="flex w-full flex-col gap-1.5 border-t border-slate-900 pt-3">
               {checkInAt && (
-                <div className="flex items-center justify-between text-[13px]">
+                <div className="flex items-center justify-between text-[15px]">
                   <span className="text-slate-500">출근</span>
-                  <span className="font-mono tabular text-sm font-semibold text-emerald-600">{formatTime(checkInAt)}</span>
+                  <span className="font-mono tabular text-lg font-bold text-slate-900">{formatTime(checkInAt)}</span>
                 </div>
               )}
               {checkOutAt && (
-                <div className="flex items-center justify-between text-[13px]">
+                <div className="flex items-center justify-between text-[15px]">
                   <span className="text-slate-500">퇴근</span>
-                  <span className="font-mono tabular text-sm font-semibold text-rose-600">{formatTime(checkOutAt)}</span>
+                  <span className="font-mono tabular text-lg font-bold text-slate-900">{formatTime(checkOutAt)}</span>
                 </div>
               )}
             </div>
@@ -438,7 +423,7 @@ export default function CheckIn() {
         ref={videoRef}
         playsInline
         muted
-        className={`w-full max-w-[280px] rounded-2xl ${stage === 'scanning' ? 'block' : 'hidden'}`}
+        className={`w-full rounded-2xl ${stage === 'scanning' ? 'block' : 'hidden'}`}
       />
       <canvas ref={canvasRef} className="hidden" />
       {stage === 'scanning' && (
@@ -452,9 +437,8 @@ export default function CheckIn() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-100 px-6 py-10">
-      <AutumnLeaves />
-      <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm shadow-slate-900/5">
+    <div className="flex min-h-screen justify-center bg-white px-6 py-12">
+      <div className="flex w-full max-w-sm flex-col items-start gap-5">
         {children}
       </div>
     </div>

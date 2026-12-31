@@ -12,7 +12,6 @@ import {
 } from '../services/api';
 import { CONDOLENCE_LABELS, CONDOLENCE_REASONS } from '../services/leaveRules';
 import { AlertBanner, LoadingRow, Panel, StatusPill } from '../components/dashboard';
-import { AutumnLeaves } from '../components/decor';
 import { LEAVE_TYPE_LABEL, leavePeriod } from '../components/leave';
 
 const HOME = '/qr';
@@ -20,9 +19,9 @@ const HOME = '/qr';
 const IDLE_SECONDS = 90;
 
 const fieldClass =
-  'w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-200';
+  'w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-brand-600 focus:ring-1 focus:ring-brand-600';
 const primaryClass =
-  'inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-50';
+  'inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 py-4 text-base font-bold text-white transition-colors hover:bg-brand-700 disabled:opacity-50';
 
 const day = (iso: string) => format(parseISO(iso), 'M월 d일 (EEE)', { locale: ko });
 
@@ -54,14 +53,13 @@ function AuthCard({ icon: Icon, title, body, children }: {
   icon: typeof KeyRound; title: string; body: string; children: React.ReactNode;
 }) {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center gap-5 overflow-hidden bg-slate-100 px-4 py-10">
-      <AutumnLeaves />
-      <div className="relative flex w-full max-w-md flex-col gap-5 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm shadow-slate-900/5">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-brand-700">
-            <Icon className="h-7 w-7" />
+    <div className="relative flex min-h-screen flex-col items-center justify-center gap-5 bg-white px-4 py-10">
+      <div className="relative flex w-full max-w-md flex-col gap-7">
+        <div className="flex flex-col gap-3">
+          <span className="text-slate-900">
+            <Icon className="h-10 w-10" strokeWidth={1.75} />
           </span>
-          <h1 className="font-display text-2xl font-bold text-slate-900">{title}</h1>
+          <h1 className="font-display text-[38px] font-bold leading-tight tracking-tight text-slate-900">{title}</h1>
           <p className="text-[14px] leading-relaxed text-slate-600">{body}</p>
         </div>
         {children}
@@ -170,10 +168,10 @@ function ChangePinStep({ token, workerName, onDone, onExpired }: {
 
 function Remaining({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
-    <div className="flex-1 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5">
+    <div className="flex-1 rounded-2xl border border-slate-200 bg-white p-5">
       <div className="text-[12.5px] font-semibold text-slate-600">{label}</div>
       <div className="mt-1 flex items-baseline gap-1.5">
-        <span className="font-mono text-3xl font-bold tabular text-emerald-700">{value}</span>
+        <span className="font-mono text-[40px] font-bold leading-none tabular text-slate-900">{value}</span>
         <span className="text-sm text-slate-600">일 남음</span>
       </div>
       <div className="mt-1 text-[12px] text-slate-500">{hint}</div>
@@ -243,11 +241,11 @@ function LeaveStep({ token, onExpired, onLogout }: {
   const balance = data?.balance;
 
   return (
-    <div className="min-h-screen bg-slate-100 px-4 py-8">
+    <div className="min-h-screen bg-white px-4 py-12">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl font-bold text-slate-900">
+            <h1 className="font-display text-[38px] font-bold leading-tight tracking-tight text-slate-900">
               {balance ? `${balance.name}님의 휴가` : '휴가 등록'}
             </h1>
             <p className="mt-0.5 text-[13px] text-slate-600">조작이 없으면 {IDLE_SECONDS}초 뒤 자동으로 처음 화면으로 돌아갑니다.</p>

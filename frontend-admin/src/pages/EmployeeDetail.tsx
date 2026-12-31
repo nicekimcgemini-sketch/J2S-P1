@@ -26,10 +26,10 @@ const day = (iso: string) => format(parseISO(iso), 'yyyy-MM-dd (EEE)', { locale:
 
 function BalanceCard({ title, detail }: { title: string; detail: LeaveBalance['monthly'] }) {
   return (
-    <div className="flex-1 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5">
+    <div className="flex-1 rounded-2xl border border-slate-200 bg-white p-4">
       <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title}</div>
       <div className="mt-1.5 flex items-baseline gap-1.5">
-        <span className="font-mono text-2xl font-bold tabular text-emerald-700">{detail.remaining}</span>
+        <span className="font-mono text-2xl font-bold tabular text-slate-900">{detail.remaining}</span>
         <span className="text-xs text-slate-500">일 남음</span>
       </div>
       <div className="mt-2 font-mono text-[11px] tabular text-slate-500">
@@ -145,11 +145,11 @@ export default function EmployeeDetail() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <h1 className="font-display text-xl font-bold text-slate-900">
+            <h1 className="font-display text-[34px] font-bold leading-tight tracking-tight text-slate-900">
               {member?.name}
-              <span className="ml-2 font-mono text-[13px] font-normal text-slate-500">{member?.employeeNo}</span>
+              <span className="ml-2.5 font-mono text-[15px] font-normal tracking-normal text-slate-500">{member?.employeeNo}</span>
             </h1>
-            <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+            <p className="mt-0.5 font-mono text-[13px] text-slate-500">
               {member?.joinedOn ? `${format(parseISO(member.joinedOn), 'yyyy-MM-dd')} 입사` : '입사일 미입력'}
               {member?.resignedOn && ` · ${format(parseISO(member.resignedOn), 'yyyy-MM-dd')} 퇴사`}
             </p>
@@ -174,7 +174,7 @@ export default function EmployeeDetail() {
         <div className="flex flex-wrap gap-3">
           <BalanceCard title={`${year}년 월차`} detail={balance.monthly} />
           <BalanceCard title={`${year}년 여름휴가`} detail={balance.summer} />
-          <div className="flex-1 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5">
+          <div className="flex-1 rounded-2xl border border-slate-200 bg-white p-4">
             <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{year}년 경조휴가</div>
             <div className="mt-1.5 flex items-baseline gap-1.5">
               <span className="font-mono text-2xl font-bold tabular text-slate-800">{balance.condolenceUsed}</span>
@@ -284,24 +284,24 @@ export default function EmployeeDetail() {
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                <th className="whitespace-nowrap px-3.5 py-2.5">사용일</th>
-                <th className="whitespace-nowrap px-3.5 py-2.5">종류</th>
-                <th className="px-3.5 py-2.5">메모</th>
-                <th className="w-16 whitespace-nowrap px-3.5 py-2.5 text-right">작업</th>
+                <th className="whitespace-nowrap px-5 py-3">사용일</th>
+                <th className="whitespace-nowrap px-5 py-3">종류</th>
+                <th className="px-5 py-3">메모</th>
+                <th className="w-16 whitespace-nowrap px-5 py-3 text-right">작업</th>
               </tr>
             </thead>
             <tbody>
               {history.usages.map(usage => (
                 <tr key={usage.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                  <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs text-slate-600">{day(usage.usedOn)}</td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5">
+                  <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-600">{day(usage.usedOn)}</td>
+                  <td className="whitespace-nowrap px-5 py-3">
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                       usage.type === 'CONDOLENCE' ? 'bg-slate-200 text-slate-700' : 'bg-brand-100 text-brand-700'
                     }`}>
                       {LEAVE_TYPE_LABEL[usage.type]}
                     </span>
                   </td>
-                  <td className="px-3.5 py-2.5 text-slate-600">
+                  <td className="px-5 py-3 text-slate-600">
                     {usage.note}
                     {usage.condolenceOccurredOn && (
                       <span className="ml-1.5 font-mono text-[11px] text-slate-500">
@@ -309,7 +309,7 @@ export default function EmployeeDetail() {
                       </span>
                     )}
                   </td>
-                  <td className="px-3.5 py-2.5 text-right">
+                  <td className="px-5 py-3 text-right">
                     <button
                       type="button"
                       title="사용 취소"
@@ -337,25 +337,25 @@ export default function EmployeeDetail() {
           <table className="w-full border-collapse text-[13px]">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                <th className="whitespace-nowrap px-3.5 py-2.5">부여일</th>
-                <th className="whitespace-nowrap px-3.5 py-2.5">종류</th>
-                <th className="whitespace-nowrap px-3.5 py-2.5">대상월</th>
-                <th className="whitespace-nowrap px-3.5 py-2.5">사용기한</th>
-                <th className="whitespace-nowrap px-3.5 py-2.5">상태</th>
+                <th className="whitespace-nowrap px-5 py-3">부여일</th>
+                <th className="whitespace-nowrap px-5 py-3">종류</th>
+                <th className="whitespace-nowrap px-5 py-3">대상월</th>
+                <th className="whitespace-nowrap px-5 py-3">사용기한</th>
+                <th className="whitespace-nowrap px-5 py-3">상태</th>
               </tr>
             </thead>
             <tbody>
               {history.grants.map(grant => (
                 <tr key={grant.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                  <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs text-slate-600">{day(grant.grantedOn)}</td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 font-medium text-slate-800">{LEAVE_TYPE_LABEL[grant.type]}</td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs text-slate-500">
+                  <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-600">{day(grant.grantedOn)}</td>
+                  <td className="whitespace-nowrap px-5 py-3 font-medium text-slate-800">{LEAVE_TYPE_LABEL[grant.type]}</td>
+                  <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-500">
                     {grant.targetMonth ? format(parseISO(grant.targetMonth), 'yyyy-MM') : '—'}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs text-slate-500">
+                  <td className="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-500">
                     {format(parseISO(grant.expiresOn), 'yyyy-MM-dd')}
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-2.5">
+                  <td className="whitespace-nowrap px-5 py-3">
                     {grant.status === 'AVAILABLE' && <StatusPill tone="ok">미사용</StatusPill>}
                     {grant.status === 'USED' && <span className="text-xs text-slate-500">사용</span>}
                     {grant.status === 'EXPIRED' && (
